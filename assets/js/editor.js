@@ -1,0 +1,682 @@
+/* The voucher canvas: selecting, dragging, resizing, rotating, snapping and zooming. */
+window.VG = window.VG || {};
+
+(() => {
+  const { h, icon, store, clamp, round, isText, makeElement, uid, LIMITS, TYPE_INFO } = VG;
+  const SAMPLE_CODE = "482915";
+  const CLIPBOARD_MARK = "Copied from Voucher Generator";
+  const SNAP_DISTANCE = 6; // in screen pixels
+
+  const editor = {};
+  let stage, board, overlay, guideLayer, zoomLabel;
+  let scale = 200; // pixels per inch
+  let zoom = null; // null means "fit to the screen"
+  let drag = null;
+  let editingId = null;
+  let clipboard = [];
+
+  const sampleData = () => {
+    const [first] = VG.parseCodes(store.job.codes);
+    return { code: first || SAMPLE_CODE, duration: store.durationText() || "1 Day", number: "1" };
+  };
+
+  const fitScale = () => {
+    const { w, h: height } = store.design;
+    const roomW = stage.clientWidth - 96;
+    const roomH = stage.clientHeight - 130;
+    return clamp(Math.min(roomW / w, roomH / height) * 0.85, 20, 700);
+  };
+
+  /* ---------- Drawing ---------- */
+
+  const draw = () => {
+    if (!store.design || store.view !== "design" || editingId) return;
+    if (!drag || drag.mode !== "board") scale = zoom || fitScale();
+    const { w, h: height } = store.design;
+    const voucher = VG.renderVoucher({ ...store.design, assets: store.assets }, sampleData(), { editing: true });
+    board.style.setProperty("--u", `${scale}px`);
+    board.style.width = `${w * scale}px`;
+    board.style.height = `${height * scale}px`;
+    board.querySelector(".voucher")?.remove();
+    board.prepend(voucher);
+    zoomLabel.textContent = `${Math.round((scale / 96) * 100)}%`;
+    drawOverlay();
+  };
+
+  const HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
+
+  const drawOverlay = () => {
+    overlay.replaceChildren();
+    const selected = store.selected();
+    for (const el of selected) {
+      const box = h("div", {
+        class: `sel ${el.locked ? "locked" : ""}`,
+        style: {
+          left: `${el.x * scale}px`,
+          top: `${el.y * scale}px`,
+          width: `${el.w * scale}px`,
+          height: `${el.h * scale}px`,
+          transform: `rotate(${el.rot}deg)`,
+        },
+      });
+      if (selected.length === 1 && !el.locked) {
+        const tiny = el.w * scale < 36 || el.h * scale < 36;
+        for (const handle of HANDLES) {
+          if (tiny && handle.length === 1) {
+            const across = handle === "n" || handle === "s" ? el.w : el.h;
+            if (across * scale < 36) continue;
+          }
+          box.append(h("i", { class: `handle handle-${handle}`, "data-handle": handle }));
+        }
+        box.append(h("i", { class: "handle-rotate", "data-handle": "rotate", title: "Rotate" }));
+      }
+      overlay.append(box);
+    }
+    if (!selected.length) {
+      for (const handle of ["e", "s", "se"]) {
+        overlay.append(
+          h("i", { class: `board-handle board-${handle}`, "data-board": handle, title: "Drag to resize the voucher" }),
+        );
+      }
+      overlay.append(
+        h("span", { class: "board-size" }, `${round(store.design.w, 2)} × ${round(store.design.h, 2)} in`),
+      );
+    }
+  };
+
+  const showGuides = (guides) => {
+    guideLayer.replaceChildren(
+      ...guides.map(({ axis, at }) =>
+        h("i", { class: `guide guide-${axis}`, style: { [axis === "x" ? "left" : "top"]: `${at * scale}px` } }),
+      ),
+    );
+  };
+
+  /* ---------- Geometry ---------- */
+
+  /** The upright box around an element, also when it's rotated. */
+  const bounds = (el) => {
+    const angle = (el.rot * Math.PI) / 180;
+    const w = Math.abs(el.w * Math.cos(angle)) + Math.abs(el.h * Math.sin(angle));
+    const height = Math.abs(el.w * Math.sin(angle)) + Math.abs(el.h * Math.cos(angle));
+    const cx = el.x + el.w / 2;
+    const cy = el.y + el.h / 2;
+    return { left: cx - w / 2, right: cx + w / 2, top: cy - height / 2, bottom: cy + height / 2, cx, cy };
+  };
+  const groupBounds = (elements) => {
+    const all = elements.map(bounds);
+    const box = {
+      left: Math.min(...all.map((b) => b.left)),
+      right: Math.max(...all.map((b) => b.right)),
+      top: Math.min(...all.map((b) => b.top)),
+      bottom: Math.max(...all.map((b) => b.bottom)),
+    };
+    return { ...box, cx: (box.left + box.right) / 2, cy: (box.top + box.bottom) / 2 };
+  };
+
+  const snapTargets = (ignoreIds) => {
+    const { w, h: height, elements } = store.design;
+    const targets = { x: [0, w / 2, w], y: [0, height / 2, height] };
+    for (const el of elements) {
+      if (ignoreIds.includes(el.id)) continue;
+      const box = bounds(el);
+      targets.x.push(box.left, box.cx, box.right);
+      targets.y.push(box.top, box.cy, box.bottom);
+    }
+    return targets;
+  };
+  /** Finds the smallest nudge that lines one of the edges up with a target. */
+  const snap = (edges, targets) => {
+    let best = null;
+    for (const edge of edges) {
+      for (const at of targets) {
+        const distance = at - edge;
+        if (Math.abs(distance) * scale <= SNAP_DISTANCE && (!best || Math.abs(distance) < Math.abs(best.distance))) {
+          best = { distance, at };
+        }
+      }
+    }
+    return best;
+  };
+
+  const keepReachable = (el) => {
+    const edge = 0.08;
+    el.x = round(clamp(el.x, edge - el.w, store.design.w - edge), 4);
+    el.y = round(clamp(el.y, edge - el.h, store.design.h - edge), 4);
+  };
+
+  /* ---------- Pointer actions ---------- */
+
+  const onPointerDown = (event) => {
+    if (event.button !== 0) return;
+    const target = event.target;
+    if (editingId) {
+      if (target.closest(".v-el")?.dataset.id === editingId) return;
+      finishTextEdit();
+    }
+    // Fields save when they lose focus, and dragging would otherwise keep them focused.
+    if (document.activeElement !== document.body) document.activeElement.blur();
+
+    const point = { x: event.clientX, y: event.clientY };
+    const handle = target.dataset.handle;
+    const boardHandle = target.dataset.board;
+    const id = target.closest(".v-el")?.dataset.id;
+
+    if (boardHandle) {
+      drag = { mode: "board", handle: boardHandle, point, start: { w: store.design.w, h: store.design.h } };
+    } else if (handle) {
+      const el = store.selected()[0];
+      const rect = overlay.querySelector(".sel").getBoundingClientRect();
+      const center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      drag = { mode: handle === "rotate" ? "rotate" : "resize", handle, point, center, start: { ...el } };
+    } else if (id) {
+      const isSelected = store.selection.includes(id);
+      if (event.shiftKey) {
+        store.select(isSelected ? store.selection.filter((other) => other !== id) : [...store.selection, id]);
+        if (isSelected) return;
+      } else if (!isSelected) store.select(id);
+      const moving = store.selected().filter((el) => !el.locked);
+      if (!moving.length) return;
+      drag = {
+        mode: "move",
+        point,
+        start: moving.map((el) => ({ ...el })),
+        box: groupBounds(moving),
+        clickedId: id,
+        wasSelected: isSelected,
+      };
+    } else {
+      store.select([]);
+      return;
+    }
+    drag.key = `drag-${uid()}`;
+    drag.pointerId = event.pointerId;
+    event.preventDefault();
+    addEventListener("pointermove", onPointerMove);
+    addEventListener("pointerup", onPointerUp);
+    addEventListener("pointercancel", onPointerUp);
+  };
+
+  const onPointerMove = (event) => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const px = { x: event.clientX - drag.point.x, y: event.clientY - drag.point.y };
+    if (!drag.moved && Math.hypot(px.x, px.y) < 3) return;
+    drag.moved = true;
+    const delta = { x: px.x / scale, y: px.y / scale };
+    const free = event.altKey; // Hold Alt to turn off snapping.
+    if (drag.mode === "move") moveBy(delta, free, event.shiftKey);
+    else if (drag.mode === "resize") resizeBy(delta, free, event.shiftKey);
+    else if (drag.mode === "rotate") rotateTo(event, free);
+    else resizeBoard(delta);
+  };
+
+  const onPointerUp = (event) => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    removeEventListener("pointermove", onPointerMove);
+    removeEventListener("pointerup", onPointerUp);
+    removeEventListener("pointercancel", onPointerUp);
+    const done = drag;
+    drag = null;
+    showGuides([]);
+    store.endGroup();
+    // A plain click on one item of a group selects just that item.
+    if (done.mode === "move" && !done.moved && done.wasSelected && !event.shiftKey) store.select(done.clickedId);
+    if (done.moved) draw();
+  };
+
+  const moveBy = (delta, free, straight) => {
+    if (straight) delta = Math.abs(delta.x) > Math.abs(delta.y) ? { x: delta.x, y: 0 } : { x: 0, y: delta.y };
+    const { box, start } = drag;
+    const guides = [];
+    if (!free) {
+      const targets = snapTargets(start.map((el) => el.id));
+      const snapX = snap(
+        [box.left, box.cx, box.right].map((edge) => edge + delta.x),
+        targets.x,
+      );
+      const snapY = snap(
+        [box.top, box.cy, box.bottom].map((edge) => edge + delta.y),
+        targets.y,
+      );
+      if (snapX && !(straight && !delta.x)) {
+        delta.x += snapX.distance;
+        guides.push({ axis: "x", at: snapX.at });
+      }
+      if (snapY && !(straight && !delta.y)) {
+        delta.y += snapY.distance;
+        guides.push({ axis: "y", at: snapY.at });
+      }
+    }
+    store.update((design) => {
+      for (const from of start) {
+        const el = design.elements.find((item) => item.id === from.id);
+        el.x = from.x + delta.x;
+        el.y = from.y + delta.y;
+        keepReachable(el);
+      }
+    }, drag.key);
+    showGuides(guides);
+  };
+
+  const resizeBy = (delta, free, shift) => {
+    const { start, handle } = drag;
+    const angle = (start.rot * Math.PI) / 180;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const guides = [];
+    const corner = handle.length === 2;
+    const directionX = handle.includes("e") ? 1 : handle.includes("w") ? -1 : 0;
+    const directionY = handle.includes("s") ? 1 : handle.includes("n") ? -1 : 0;
+    // Corners keep the proportions of text, images and QR codes. Shift does the opposite.
+    const keepRatio = corner && (start.type === "qr" || (start.type !== "shape") !== shift);
+
+    if (!free && !start.rot) {
+      const targets = snapTargets([start.id]);
+      if (directionX) {
+        const edge = (directionX > 0 ? start.x + start.w : start.x) + delta.x;
+        const hit = snap([edge], targets.x);
+        if (hit) {
+          delta.x += hit.distance;
+          guides.push({ axis: "x", at: hit.at });
+        }
+      }
+      if (directionY && !keepRatio) {
+        const edge = (directionY > 0 ? start.y + start.h : start.y) + delta.y;
+        const hit = snap([edge], targets.y);
+        if (hit) {
+          delta.y += hit.distance;
+          guides.push({ axis: "y", at: hit.at });
+        }
+      }
+    }
+
+    // Turn the pointer movement into the element's own rotated axes.
+    const localX = delta.x * cos + delta.y * sin;
+    const localY = -delta.x * sin + delta.y * cos;
+    let w = Math.max(LIMITS.minElement, start.w + localX * directionX);
+    let height = Math.max(LIMITS.minElement, start.h + localY * directionY);
+    if (keepRatio) {
+      const smallest = LIMITS.minElement / Math.min(start.w, start.h);
+      const byWidth = !free && !start.rot && guides.length > 0;
+      const ratio = Math.max(byWidth ? w / start.w : (w / start.w + height / start.h) / 2, smallest);
+      w = start.w * ratio;
+      height = start.h * ratio;
+    }
+
+    // Keep the opposite side where it was.
+    const shiftX = ((w - start.w) / 2) * directionX;
+    const shiftY = ((height - start.h) / 2) * directionY;
+    const cx = start.x + start.w / 2 + shiftX * cos - shiftY * sin;
+    const cy = start.y + start.h / 2 + shiftX * sin + shiftY * cos;
+
+    store.update((design) => {
+      const el = design.elements.find((item) => item.id === start.id);
+      Object.assign(el, { w: round(w, 4), h: round(height, 4), x: round(cx - w / 2, 4), y: round(cy - height / 2, 4) });
+      if (keepRatio && isText(el)) el.size = clamp(round((start.size * w) / start.w, 1), 1, 400);
+    }, drag.key);
+    showGuides(guides);
+  };
+
+  const rotateTo = (event, free) => {
+    const { center, start } = drag;
+    let angle = (Math.atan2(event.clientY - center.y, event.clientX - center.x) * 180) / Math.PI + 90;
+    angle = ((((angle + 180) % 360) + 360) % 360) - 180;
+    const step = event.shiftKey ? 15 : 45;
+    const nearest = Math.round(angle / step) * step;
+    if (event.shiftKey || (!free && Math.abs(nearest - angle) < 4)) angle = nearest;
+    store.update((design) => (design.elements.find((el) => el.id === start.id).rot = Math.round(angle)), drag.key);
+  };
+
+  const resizeBoard = (delta) => {
+    const { start, handle } = drag;
+    const size = (from, change) => clamp(Math.round((from + change * 2) * 20) / 20, LIMITS.minSize, LIMITS.maxSize);
+    // The voucher stays centered, so each side moves half as far as the size changes.
+    store.update((design) => {
+      if (handle.includes("e")) design.w = size(start.w, delta.x);
+      if (handle.includes("s")) design.h = size(start.h, delta.y);
+    }, drag.key);
+  };
+
+  /* ---------- Typing directly on the voucher ---------- */
+
+  const startTextEdit = (id) => {
+    const el = store.design.elements.find((item) => item.id === id);
+    if (!el || el.type !== "text" || el.locked) return;
+    store.select(id);
+    const span = board.querySelector(`[data-id="${id}"] span`);
+    editingId = id;
+    overlay.hidden = true;
+    span.textContent = el.text;
+    try {
+      span.contentEditable = "plaintext-only";
+    } catch {
+      span.contentEditable = "true"; // Older Firefox
+    }
+    span.focus();
+    getSelection().selectAllChildren(span);
+    span.onkeydown = (event) => {
+      event.stopPropagation();
+      if (event.key === "Escape") finishTextEdit();
+    };
+    span.onblur = () => finishTextEdit();
+    span.onpaste = (event) => {
+      event.preventDefault();
+      document.execCommand("insertText", false, event.clipboardData.getData("text/plain"));
+    };
+  };
+
+  const finishTextEdit = () => {
+    if (!editingId) return;
+    const id = editingId;
+    const span = board.querySelector(`[data-id="${id}"] span`);
+    const text = span.innerText.replace(/\n$/, "").slice(0, 2000);
+    editingId = null;
+    overlay.hidden = false;
+    span.onblur = null;
+    const el = store.design.elements.find((item) => item.id === id);
+    if (el && el.text !== text) store.update(() => (el.text = text));
+    else draw();
+  };
+
+  /* ---------- Editing commands ---------- */
+
+  const add = (type, props = {}) => {
+    const { w, h: height } = store.design;
+    const sizes = {
+      code: { w: w * 0.8, h: 0.35, size: 18, bold: true, align: "center" },
+      duration: { w: Math.min(0.9, w * 0.8), h: 0.22, size: 10, bold: true, align: "center" },
+      text: { w: Math.min(1.2, w * 0.8), h: 0.22, size: 10, align: "center" },
+      image: { w: Math.min(1, w * 0.6), h: 0.3 },
+      shape: { w: w * 0.4, h: height * 0.3 },
+      qr: { w: Math.min(w, height) * 0.6, h: Math.min(w, height) * 0.6 },
+    };
+    const el = makeElement(type, { ...sizes[type], ...props });
+    if (props.x === undefined) el.x = round((w - el.w) / 2);
+    if (props.y === undefined) el.y = round((height - el.h) / 2);
+    store.update((design) => design.elements.push(el));
+    store.select(el.id);
+    return el;
+  };
+
+  const readAsDataUrl = (blob) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+
+  /** Reads an image file. Very large photos are made smaller, so designs stay light. */
+  const loadImage = async (file) => {
+    if (!/^image\/(png|jpeg|gif|webp|svg\+xml)$/.test(file.type))
+      throw new Error("Use a PNG, JPG, WebP, GIF or SVG image.");
+    if (file.size > 25e6) throw new Error("That image is over 25 MB. Try a smaller one.");
+    let dataUrl = await readAsDataUrl(file);
+    const img = new Image();
+    img.src = dataUrl;
+    await img.decode().catch(() => {
+      throw new Error("That image couldn't be opened. It may be damaged.");
+    });
+    const width = img.naturalWidth || 300;
+    const height = img.naturalHeight || 300;
+    const shrink = 1600 / Math.max(width, height);
+    if (file.type !== "image/svg+xml" && shrink < 1) {
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(width * shrink));
+      canvas.height = Math.max(1, Math.round(height * shrink));
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      dataUrl = canvas.toDataURL(file.type === "image/jpeg" ? "image/jpeg" : "image/png", 0.92);
+    }
+    return { asset: store.addAsset(dataUrl), ratio: width / height };
+  };
+
+  const addImageFile = async (file, replaceId) => {
+    try {
+      const { asset, ratio } = await loadImage(file);
+      if (replaceId) {
+        store.update((design) => {
+          const el = design.elements.find((item) => item.id === replaceId);
+          if (el) el.asset = asset;
+        });
+        return;
+      }
+      const maxW = store.design.w * 0.6;
+      const maxH = store.design.h * 0.6;
+      const w = Math.min(maxW, maxH * ratio);
+      add("image", { asset, w, h: w / ratio });
+    } catch (error) {
+      VG.toast(error.message);
+    }
+  };
+  const chooseImage = async (replaceId) =>
+    addImageFile(await VG.pickFile("image/png,image/jpeg,image/webp,image/gif,image/svg+xml"), replaceId);
+
+  const removeSelected = () => {
+    const ids = store
+      .selected()
+      .filter((el) => !el.locked)
+      .map((el) => el.id);
+    if (!ids.length) return;
+    store.update((design) => (design.elements = design.elements.filter((el) => !ids.includes(el.id))));
+    store.select(store.selection.filter((id) => !ids.includes(id)));
+  };
+
+  const insertCopies = (elements) => {
+    if (!elements.length) return;
+    const copies = elements.map((el) => ({ ...el, id: uid(), locked: false, x: el.x + 0.08, y: el.y + 0.08 }));
+    copies.forEach(keepReachable);
+    store.update((design) => design.elements.push(...copies));
+    store.select(copies.map((el) => el.id));
+  };
+  const duplicate = () => insertCopies(store.selected());
+  const copy = () => (clipboard = store.selected().map((el) => ({ ...el })));
+  const paste = () => {
+    const usable = clipboard.filter(
+      (el) => el.type !== "image" || VG.BUILTIN_IMAGES[el.asset] || store.assets[el.asset],
+    );
+    insertCopies(usable);
+    clipboard = usable.map((el) => ({ ...el, x: el.x + 0.08, y: el.y + 0.08 }));
+  };
+
+  const nudge = (x, y) =>
+    store.update(() => {
+      for (const el of store.selected()) {
+        if (el.locked) continue;
+        el.x += x;
+        el.y += y;
+        keepReachable(el);
+      }
+    }, `nudge-${store.selection.join()}`);
+
+  /** Moves the selected elements one step up or down in the stack. */
+  const reorder = (direction) =>
+    store.update((design) => {
+      const list = design.elements;
+      const chosen = (el) => store.selection.includes(el.id);
+      const order = list.map((_, i) => i);
+      if (direction > 0) order.reverse();
+      for (const i of order) {
+        const next = i + direction;
+        if (chosen(list[i]) && list[next] && !chosen(list[next])) [list[i], list[next]] = [list[next], list[i]];
+      }
+    });
+
+  /** Lines up one element with the voucher, or several with each other. */
+  const align = (side) => {
+    const selected = store.selected().filter((el) => !el.locked);
+    if (!selected.length) return;
+    const { w, h: height } = store.design;
+    const area =
+      selected.length > 1
+        ? groupBounds(selected)
+        : { left: 0, right: w, top: 0, bottom: height, cx: w / 2, cy: height / 2 };
+    store.update(() => {
+      for (const el of selected) {
+        const box = bounds(el);
+        if (side === "left" || side === "right" || side === "cx") el.x = round(el.x + area[side] - box[side], 4);
+        else el.y = round(el.y + area[side] - box[side], 4);
+      }
+    });
+  };
+
+  const setZoom = (value) => {
+    zoom = value ? clamp(value, 20, 1500) : null;
+    draw();
+  };
+
+  /* ---------- Setup ---------- */
+
+  const onKeyDown = (event) => {
+    if (store.view !== "design" || event.defaultPrevented) return;
+    if (event.target.closest?.("input, textarea, select, [contenteditable], dialog, .menu")) return;
+    const command = event.ctrlKey || event.metaKey;
+    const key = event.key.toLowerCase();
+    const step = event.shiftKey ? 0.1 : 0.01;
+    const hasSelection = store.selection.length > 0;
+    const actions = {
+      delete: () => hasSelection && removeSelected(),
+      backspace: () => hasSelection && removeSelected(),
+      escape: () => store.select([]),
+      arrowleft: () => hasSelection && nudge(-step, 0),
+      arrowright: () => hasSelection && nudge(step, 0),
+      arrowup: () => hasSelection && nudge(0, -step),
+      arrowdown: () => hasSelection && nudge(0, step),
+    };
+    const commands = {
+      z: () => (event.shiftKey ? store.redo() : store.undo()),
+      y: () => store.redo(),
+      d: () => duplicate(),
+      a: () => store.select(store.design.elements.map((el) => el.id)),
+      "=": () => setZoom(scale * 1.2),
+      "+": () => setZoom(scale * 1.2),
+      "-": () => setZoom(scale / 1.2),
+      0: () => setZoom(null),
+    };
+    const action = command ? commands[key] : actions[key];
+    if (!action) return;
+    event.preventDefault();
+    action();
+  };
+
+  const inEditor = (event) =>
+    store.view === "design" &&
+    !event.target.closest?.("input, textarea, [contenteditable], dialog") &&
+    !getSelection().toString();
+
+  editor.init = (root) => {
+    board = h("div", { class: "board" });
+    guideLayer = h("div", { class: "guides" });
+    overlay = h("div", { class: "overlay" });
+    board.append(guideLayer, overlay);
+    stage = h("div", { class: "stage" }, h("div", { class: "stage-inner" }, board));
+
+    const shapeMenu = (event) =>
+      VG.menu(event.currentTarget, [
+        { icon: "square", label: "Rectangle", run: () => add("shape", { kind: "rect" }) },
+        { icon: "circle", label: "Circle", run: () => add("shape", { kind: "ellipse", w: 0.4, h: 0.4 }) },
+        { icon: "line", label: "Line", run: () => add("shape", { kind: "rect", h: 0.02, fill: "#111111" }) },
+      ]);
+    const tool = (name, label, run) =>
+      h(
+        "button",
+        { type: "button", class: "tool", title: `Add ${label.toLowerCase()}`, onclick: run },
+        icon(name),
+        h("span", {}, label),
+      );
+    const tools = h(
+      "div",
+      { class: "tools", role: "toolbar", "aria-label": "Add to voucher" },
+      tool("code", "Code", () => add("code")),
+      tool("clock", "Duration", () => add("duration")),
+      tool("text", "Text", () => add("text")),
+      tool("imageAdd", "Image", () => chooseImage()),
+      tool("shapes", "Shape", shapeMenu),
+      tool("qr", "QR", () => add("qr")),
+    );
+
+    zoomLabel = h("button", {
+      type: "button",
+      class: "zoom-label",
+      title: "Fit to screen",
+      onclick: () => setZoom(null),
+    });
+    const zoomBar = h(
+      "div",
+      { class: "zoom-bar" },
+      VG.iconButton("subtract", "Zoom out", () => setZoom(scale / 1.2)),
+      zoomLabel,
+      VG.iconButton("add", "Zoom in", () => setZoom(scale * 1.2)),
+      VG.iconButton("fit", "Fit to screen", () => setZoom(null)),
+    );
+    root.append(tools, stage, zoomBar);
+
+    stage.addEventListener("pointerdown", onPointerDown);
+    stage.addEventListener("dblclick", (event) => {
+      const target = document.elementFromPoint(event.clientX, event.clientY);
+      const id = target?.closest(".v-el")?.dataset.id;
+      if (id) startTextEdit(id);
+    });
+    stage.addEventListener(
+      "wheel",
+      (event) => {
+        if (!event.ctrlKey && !event.metaKey) return;
+        event.preventDefault();
+        setZoom(scale * Math.exp(-event.deltaY * 0.002));
+      },
+      { passive: false },
+    );
+    stage.addEventListener("dragover", (event) => event.preventDefault());
+    stage.addEventListener("drop", (event) => {
+      event.preventDefault();
+      const file = event.dataTransfer.files[0];
+      if (file) addImageFile(file);
+    });
+
+    addEventListener("keydown", onKeyDown);
+    addEventListener("copy", (event) => {
+      if (!inEditor(event) || !store.selection.length) return;
+      copy();
+      event.clipboardData.setData("text/plain", CLIPBOARD_MARK);
+      event.preventDefault();
+    });
+    addEventListener("cut", (event) => {
+      if (!inEditor(event) || !store.selection.length) return;
+      copy();
+      event.clipboardData.setData("text/plain", CLIPBOARD_MARK);
+      event.preventDefault();
+      removeSelected();
+    });
+    addEventListener("paste", (event) => {
+      if (!inEditor(event)) return;
+      const file = [...event.clipboardData.files].find((item) => item.type.startsWith("image/"));
+      if (file) addImageFile(file);
+      else if (event.clipboardData.getData("text/plain") === CLIPBOARD_MARK) paste();
+    });
+    new ResizeObserver(draw).observe(stage);
+
+    document.fonts.addEventListener("loadingdone", draw);
+
+    store.on("change", draw);
+    store.on("job", draw);
+    store.on("view", draw);
+    store.on("select", () => !editingId && store.view === "design" && drawOverlay());
+    store.on("open", () => {
+      zoom = null;
+      VG.loadFonts(store.design).then(draw);
+    });
+  };
+
+  Object.assign(editor, {
+    add,
+    chooseImage,
+    removeSelected,
+    duplicate,
+    reorder,
+    align,
+    draw,
+    finishTextEdit,
+    label: (el) =>
+      el.type === "text" ? el.text.split("\n")[0].slice(0, 40) || "Empty text" : TYPE_INFO[el.type].label,
+  });
+  VG.editor = editor;
+})();
