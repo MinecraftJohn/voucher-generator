@@ -14,9 +14,13 @@
     <link rel="stylesheet" href="assets/css/style.css" />
     <style id="page-style"></style>
     <script>
-      // Runs before anything is drawn, so dark mode doesn't flash white.
+      // Runs before anything is drawn, so the right theme and accent show up right away.
       try {
         document.documentElement.dataset.theme = localStorage.getItem("vg-theme") || "system";
+        const accent = JSON.parse(localStorage.getItem("vg-accent"));
+        for (const [name, value] of Object.entries(accent?.shades || {})) {
+          document.documentElement.style.setProperty(name, value);
+        }
       } catch {}
     </script>
     <script src="assets/js/vendor/qrcode.js" defer></script>
@@ -24,6 +28,7 @@
     <script src="assets/js/utils.js" defer></script>
     <script src="assets/js/model.js" defer></script>
     <script src="assets/js/storage.js" defer></script>
+    <script src="assets/js/theme.js" defer></script>
     <script src="assets/js/store.js" defer></script>
     <script src="assets/js/codes.js" defer></script>
     <script src="assets/js/render.js" defer></script>
@@ -67,7 +72,7 @@
         <button type="button" data-view="print" data-icon="print"><span>Print</span></button>
         <button type="button" data-view="library" data-icon="library"><span>Library</span></button>
         <div class="rail-space"></div>
-        <button type="button" id="theme-btn" data-icon="theme" aria-haspopup="menu" aria-expanded="false">
+        <button type="button" id="theme-btn" data-icon="theme" aria-haspopup="dialog" aria-expanded="false">
           <span>Theme</span>
         </button>
         <button type="button" id="help-btn" data-icon="help"><span>Help</span></button>

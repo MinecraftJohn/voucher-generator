@@ -21,7 +21,7 @@ It works with Omada Controller and with any other router that gives you voucher 
 - **As many as you want.** Fit as many as possible at the exact size, or choose the columns and rows.
 - **Easy codes.** Paste them, or import a CSV, TXT or Excel (.xlsx) file. Blank lines are skipped and duplicates are flagged.
 - **Saved designs.** Keep as many as you like in your browser, and export them to a file to back up or share.
-- **Light, dark and system themes.** Works on phones too.
+- **Light, dark and system themes,** plus an accent color you can change. Works on phones too.
 
 <img src="assets/img/readme/print-dark.png" alt="The print tab with a page of vouchers">
 
@@ -42,6 +42,7 @@ There's nothing to install or build. Download the project and open `index.html`.
 | `assets/js/render.js` | Draws vouchers and pages, on screen and on paper |
 | `assets/js/editor.js`, `panel.js` | The canvas and its settings |
 | `assets/js/print.js`, `codes.js` | The print tab and reading voucher codes |
+| `assets/js/theme.js` | Light and dark themes and the accent color |
 | `assets/js/library.js` | Saved designs and templates |
 
 ### Related

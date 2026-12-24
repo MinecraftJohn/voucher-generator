@@ -100,7 +100,7 @@ window.VG = window.VG || {};
     shape: {
       ...COMMON,
       kind: ["rect", oneOf("rect", "ellipse")],
-      fill: ["#0866d6", colorOrNone],
+      fill: ["#075dce", colorOrNone],
       stroke: [null, colorOrNone],
       strokeWidth: [1, num(0.1, 50)],
       radius: [0, num(0, 14)],
@@ -212,8 +212,8 @@ window.VG = window.VG || {};
           size: 7,
           bold: true,
           align: "center",
-          color: "#0866d6",
-          fill: "#e3effd",
+          color: "#075dce",
+          fill: "#d5efff",
           radius: 0.09,
           pad: 0.05,
         },
@@ -237,7 +237,7 @@ window.VG = window.VG || {};
       h: 1.2,
       bg: "#14171c",
       elements: [
-        { type: "shape", kind: "ellipse", x: 1.35, y: -0.45, w: 1.1, h: 1.1, fill: "#0866d6" },
+        { type: "shape", kind: "ellipse", x: 1.35, y: -0.45, w: 1.1, h: 1.1, fill: "#075dce" },
         {
           type: "text",
           text: "Wi-Fi Pass",
@@ -351,7 +351,7 @@ window.VG = window.VG || {};
       w: 2.6,
       h: 1.1,
       elements: [
-        { type: "shape", kind: "rect", x: 0, y: 0, w: 0.08, h: 1.1, fill: "#0866d6" },
+        { type: "shape", kind: "rect", x: 0, y: 0, w: 0.08, h: 1.1, fill: "#075dce" },
         { type: "text", text: "Your Business", x: 0.2, y: 0.1, w: 1.35, h: 0.18, size: 9, bold: true },
         { type: "code", x: 0.2, y: 0.38, w: 1.35, h: 0.28, size: 16, bold: true },
         { type: "duration", x: 0.2, y: 0.74, w: 1.35, h: 0.18, size: 8, color: "#6b6f76" },

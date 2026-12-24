@@ -1,5 +1,30 @@
 /* ---------- Colors ---------- */
 
+/* The app's own blue. */
+:root {
+  --color-denim-50: #ecf8ff;
+  --color-denim-100: #d5efff;
+  --color-denim-200: #b5e5ff;
+  --color-denim-300: #82d6ff;
+  --color-denim-400: #47beff;
+  --color-denim-500: #1d9fff;
+  --color-denim-600: #0585ff;
+  --color-denim-700: #0071f6;
+  --color-denim-800: #075dce; /* main color */
+  --color-denim-900: #0d4e9b;
+  --color-denim-950: #0d305e;
+
+  /* Default accent. theme.js replaces these when the user picks another color. */
+  --accent-light: var(--color-denim-800);
+  --accent-hover-light: var(--color-denim-900);
+  --accent-text-light: var(--color-denim-800);
+  --on-accent-light: #ffffff;
+  --accent-dark: var(--color-denim-800);
+  --accent-hover-dark: var(--color-denim-900);
+  --accent-text-dark: var(--color-denim-400);
+  --on-accent-dark: #ffffff;
+}
+
 :root {
   color-scheme: light;
   --bg: #ffffff;
@@ -11,10 +36,10 @@
   --field-line: #c9cdd3;
   --text: #14171a;
   --muted: #636971;
-  --accent: #0866d6;
-  --accent-hover: #0757b8;
-  --accent-text: #0866d6;
-  --accent-soft: #e5f0fd;
+  --accent: var(--accent-light);
+  --accent-hover: var(--accent-hover-light);
+  --accent-text: var(--accent-text-light);
+  --on-accent: var(--on-accent-light);
   --danger: #c9252d;
   --warn: #8a5300;
   --shadow: 0 8px 28px rgb(15 23 42 / 14%);
@@ -31,10 +56,10 @@
   --field-line: #50555c;
   --text: #f3f5f7;
   --muted: #a3a9b1;
-  --accent: #0b6fe0;
-  --accent-hover: #2b83ea;
-  --accent-text: #5cabff;
-  --accent-soft: #15304f;
+  --accent: var(--accent-dark);
+  --accent-hover: var(--accent-hover-dark);
+  --accent-text: var(--accent-text-dark);
+  --on-accent: var(--on-accent-dark);
   --danger: #ff7b80;
   --warn: #f2b45c;
   --shadow: 0 8px 28px rgb(0 0 0 / 50%);
@@ -53,10 +78,10 @@
     --field-line: #50555c;
     --text: #f3f5f7;
     --muted: #a3a9b1;
-    --accent: #0b6fe0;
-    --accent-hover: #2b83ea;
-    --accent-text: #5cabff;
-    --accent-soft: #15304f;
+    --accent: var(--accent-dark);
+    --accent-hover: var(--accent-hover-dark);
+    --accent-text: var(--accent-text-dark);
+    --on-accent: var(--on-accent-dark);
     --danger: #ff7b80;
     --warn: #f2b45c;
     --shadow: 0 8px 28px rgb(0 0 0 / 50%);
@@ -315,7 +340,7 @@ main {
 }
 
 .btn.primary {
-  color: #ffffff;
+  color: var(--on-accent);
   background: var(--accent);
 }
 
@@ -716,7 +741,7 @@ textarea.input {
 
 .sel {
   position: absolute;
-  outline: 2px solid #1a83ff;
+  outline: 2px solid var(--accent-text-light);
 }
 
 .sel.locked {
@@ -735,7 +760,7 @@ textarea.input {
   width: 12px;
   height: 12px;
   margin: -6px;
-  border: 2px solid #1a83ff;
+  border: 2px solid var(--accent-text-light);
   border-radius: 50%;
   background: #ffffff;
 }
@@ -803,7 +828,7 @@ textarea.input {
   cursor: grab;
   border: 2px solid #ffffff;
   border-radius: 50%;
-  background: #1a83ff;
+  background: var(--accent-text-light);
   box-shadow: 0 1px 3px rgb(0 0 0 / 40%);
 }
 
@@ -819,7 +844,7 @@ textarea.input {
 }
 
 .board-handle:hover {
-  background: #1a83ff;
+  background: var(--accent-text-light);
 }
 
 .board-e {
@@ -1181,6 +1206,78 @@ textarea.codes {
   color: var(--danger);
 }
 
+/* Theme and accent color popup */
+.appearance {
+  display: grid;
+  gap: 10px;
+  width: 272px;
+  padding: 14px;
+}
+
+.appearance .segmented button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  padding: 0 4px;
+  border-radius: 9px;
+}
+
+.appearance .segmented .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.accents {
+  display: flex;
+  justify-content: space-between;
+}
+
+.menu button.accent {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: #ffffff;
+  border-radius: 50%;
+  background: var(--swatch);
+}
+
+.accent .icon {
+  width: 16px;
+  height: 16px;
+  visibility: hidden;
+}
+
+.accent[aria-pressed="true"] .icon {
+  visibility: visible;
+}
+
+.menu .accent:focus-visible,
+.appearance .segmented button:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+.accent-custom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.accent-custom .swatch {
+  flex: none;
+}
+
+.accent-code {
+  flex: none !important;
+  color: var(--muted);
+}
+
 #toast {
   position: fixed;
   left: 50%;
@@ -1210,7 +1307,7 @@ textarea.codes {
 
 #toast button {
   font-weight: 600;
-  color: #7cbcff;
+  color: var(--accent-text-dark);
 }
 
 dialog {

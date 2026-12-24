@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file. Dates are d
 ### v2.0.0
 > December 25, 2026
 - Rebuilt the whole app with a new design, and light, dark and system themes.
+- Added accent colors. Pick one of eight, or any color you like.
 - Added a voucher editor. Move, resize, rotate and layer the code, duration, logo, images, text, shapes and QR codes.
 - Added custom voucher sizes in inches, more paper sizes, margins, gaps and cut line styles.
 - Added a choice between exact size and a set number of columns and rows per page.

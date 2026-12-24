@@ -74,56 +74,32 @@ window.VG = window.VG || {};
     toastTimer = setTimeout(close, action ? 7000 : 3500);
   };
 
-  let closeOpenMenu = null;
-  /** Opens a small popup menu next to a button. Items: { icon, label, checked, danger, run } */
-  const menu = (anchor, items) => {
-    const wasOpenHere = closeOpenMenu && closeOpenMenu.anchor === anchor;
-    if (closeOpenMenu) closeOpenMenu();
-    if (wasOpenHere) return;
+  let closeOpenPopup = null;
+  /** Shows a box next to a button. It closes with Escape, a click outside, or a second click on the button. */
+  const popup = (anchor, box, onKeyInside) => {
+    const wasOpenHere = closeOpenPopup && closeOpenPopup.anchor === anchor;
+    if (closeOpenPopup) closeOpenPopup();
+    if (wasOpenHere) return null;
 
-    const box = h("div", { class: "menu", role: "menu" });
     const close = (returnFocus) => {
       box.remove();
       document.removeEventListener("pointerdown", onOutside, true);
       document.removeEventListener("keydown", onKey, true);
       anchor.setAttribute("aria-expanded", "false");
-      closeOpenMenu = null;
+      closeOpenPopup = null;
       if (returnFocus === true) anchor.focus();
     };
     const onOutside = (event) => {
       if (!box.contains(event.target) && !anchor.contains(event.target)) close();
     };
     const onKey = (event) => {
-      const buttons = [...box.querySelectorAll("button")];
-      const index = buttons.indexOf(document.activeElement);
       if (event.key === "Escape") close(true);
-      else if (event.key === "ArrowDown") buttons[(index + 1) % buttons.length].focus();
-      else if (event.key === "ArrowUp") buttons[(index - 1 + buttons.length) % buttons.length].focus();
-      else if (event.key === "Tab") return close();
-      else return;
+      else if (!onKeyInside || !onKeyInside(event, close)) return;
       event.preventDefault();
       event.stopPropagation();
     };
 
-    for (const item of items) {
-      const run = () => {
-        close(true);
-        item.run();
-      };
-      const role = item.checked === undefined ? "menuitem" : "menuitemradio";
-      const checked = item.checked === undefined ? undefined : String(item.checked);
-      box.append(
-        h(
-          "button",
-          { type: "button", role, "aria-checked": checked, class: item.danger ? "danger" : "", onclick: run },
-          icon(item.icon),
-          h("span", {}, item.label),
-          item.checked ? icon("check") : null,
-        ),
-      );
-    }
     document.body.append(box);
-
     const rect = anchor.getBoundingClientRect();
     const spaceBelow = innerHeight - rect.bottom;
     box.style.left = `${clamp(rect.left, 8, innerWidth - box.offsetWidth - 8)}px`;
@@ -133,8 +109,36 @@ window.VG = window.VG || {};
     document.addEventListener("pointerdown", onOutside, true);
     document.addEventListener("keydown", onKey, true);
     close.anchor = anchor;
-    closeOpenMenu = close;
+    closeOpenPopup = close;
     box.querySelector("button").focus();
+    return close;
+  };
+
+  /** Opens a small menu next to a button. Items: { icon, label, danger, run } */
+  const menu = (anchor, items) => {
+    const box = h("div", { class: "menu", role: "menu" });
+    let close = null;
+    for (const item of items) {
+      const run = () => {
+        close(true);
+        item.run();
+      };
+      const props = { type: "button", role: "menuitem", class: item.danger ? "danger" : "", onclick: run };
+      box.append(h("button", props, icon(item.icon), h("span", {}, item.label)));
+    }
+    /** Arrow keys move through the menu. Returns true when the key was used. */
+    const onKeyInside = (event, closeMenu) => {
+      const buttons = [...box.querySelectorAll("button")];
+      const index = buttons.indexOf(document.activeElement);
+      if (event.key === "ArrowDown") buttons[(index + 1) % buttons.length].focus();
+      else if (event.key === "ArrowUp") buttons[(index - 1 + buttons.length) % buttons.length].focus();
+      else {
+        if (event.key === "Tab") closeMenu();
+        return false;
+      }
+      return true;
+    };
+    close = popup(anchor, box, onKeyInside);
   };
 
   /** Opens the file picker. Resolves with the chosen file, or never if it's cancelled. */
@@ -166,6 +170,7 @@ window.VG = window.VG || {};
     plural,
     debounce,
     toast,
+    popup,
     menu,
     pickFile,
     downloadText,

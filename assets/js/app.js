@@ -1,4 +1,4 @@
-/* Starts the app and connects the top bar, navigation, theme and help window. */
+/* Starts the app and connects the top bar, navigation and help window. */
 (() => {
   const { h, icon, store, storage, plural, parseCodes } = VG;
   const byId = (id) => document.getElementById(id);
@@ -12,31 +12,6 @@
         node.prepend(filled);
       }
     });
-
-  /* ---------- Theme ---------- */
-
-  const THEMES = [
-    { value: "system", label: "System", icon: "desktop" },
-    { value: "light", label: "Light", icon: "sun" },
-    { value: "dark", label: "Dark", icon: "moon" },
-  ];
-  const currentTheme = () => storage.local.get("theme") || "system";
-  const applyTheme = (value) => {
-    storage.local.set("theme", value);
-    document.documentElement.dataset.theme = value;
-  };
-  const initTheme = () => {
-    applyTheme(currentTheme());
-    byId("theme-btn").onclick = () =>
-      VG.menu(
-        byId("theme-btn"),
-        THEMES.map((theme) => ({
-          ...theme,
-          checked: currentTheme() === theme.value,
-          run: () => applyTheme(theme.value),
-        })),
-      );
-  };
 
   /* ---------- Help window ---------- */
 
@@ -124,7 +99,7 @@
 
   const start = async () => {
     fillIcons();
-    initTheme();
+    VG.theme.init(byId("theme-btn"));
     initHelp();
     restoreJob();
     initNavigation();
