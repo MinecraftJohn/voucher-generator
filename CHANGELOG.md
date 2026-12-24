@@ -9,11 +9,12 @@ All notable changes to this project will be documented in this file. Dates are d
 - Added a voucher editor. Move, resize, rotate and layer the code, duration, logo, images, text, shapes and QR codes.
 - Added custom voucher sizes in inches, more paper sizes, margins, gaps and cut line styles.
 - Added a choice between exact size and a set number of columns and rows per page.
-- Added saved designs, starter templates, and design export and import.
+- Added saved designs, a default template, and design export and import.
+- Added zooming with the mouse wheel, a slider or a typed percentage.
 - Added code import from CSV, TXT and Excel (.xlsx) files.
 - Updated the Omada script so it also looks for the code column by name.
 - Fixed blank lines in the codes box printing empty vouchers.
-- Switched to Roboto and Fluent UI System Icons, and removed the bundled Segoe fonts.
+- Switched to the Gabarito font and Fluent UI System Icons, and removed the bundled Segoe fonts.
 
 ### v1.0.1
 > August 2, 2023

@@ -15,7 +15,7 @@ It works with Omada Controller and with any other router that gives you voucher 
 
 ### Features
 
-- **Free placement.** Drag, resize, rotate and layer everything on the voucher, with snapping to keep it tidy.
+- **Free placement.** Drag, resize, rotate and layer everything on the voucher, with snapping to keep it tidy. Scroll to zoom in on the details.
 - **Your branding.** Add your logo, images, text, shapes and QR codes, with your own fonts and colors.
 - **Any size.** Set the voucher size in inches. Print on long, short, legal, A4, A5 or custom paper.
 - **As many as you want.** Fit as many as possible at the exact size, or choose the columns and rows.
@@ -37,13 +37,13 @@ There's nothing to install or build. Download the project and open `index.html`.
 
 | File | What it does |
 | --- | --- |
-| `assets/js/model.js` | Defaults, fonts, paper sizes and starter templates |
+| `assets/js/model.js` | Defaults, fonts, paper sizes and the starter template |
 | `assets/js/store.js`, `storage.js` | The open design, undo and saving |
 | `assets/js/render.js` | Draws vouchers and pages, on screen and on paper |
 | `assets/js/editor.js`, `panel.js` | The canvas and its settings |
 | `assets/js/print.js`, `codes.js` | The print tab and reading voucher codes |
 | `assets/js/theme.js` | Light and dark themes and the accent color |
-| `assets/js/library.js` | Saved designs and templates |
+| `assets/js/library.js` | Saved designs and the template |
 
 ### Related
 
@@ -52,7 +52,7 @@ Want to print straight from Omada Controller? Try the [Wi-Fi Connect Print brows
 ### Credits
 
 - [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) by Microsoft (MIT)
-- [Roboto](https://fonts.google.com/specimen/Roboto) and the other bundled fonts from Google Fonts (licenses in `assets/fonts/LICENSES.txt`)
+- [Gabarito](https://fonts.google.com/specimen/Gabarito) and the other bundled fonts from Google Fonts (licenses in `assets/fonts/LICENSES.txt`)
 - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT)
 
 ### Changelog

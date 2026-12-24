@@ -5,10 +5,13 @@ window.VG = window.VG || {};
   const { h, icon, store, clamp, round, isText, makeElement, uid, LIMITS, TYPE_INFO } = VG;
   const SAMPLE_CODE = "482915";
   const CLIPBOARD_MARK = "Copied from Voucher Generator";
+  const ACTUAL_SIZE = 96; // pixels per inch at 100%
+  const MIN_ZOOM = 25; // in percent
+  const MAX_ZOOM = 1000;
   const SNAP_DISTANCE = 6; // in screen pixels
 
   const editor = {};
-  let stage, board, overlay, guideLayer, zoomLabel;
+  let stage, board, overlay, guideLayer, zoomBar;
   let scale = 200; // pixels per inch
   let zoom = null; // null means "fit to the screen"
   let drag = null;
@@ -20,11 +23,14 @@ window.VG = window.VG || {};
     return { code: first || SAMPLE_CODE, duration: store.durationText() || "1 Day", number: "1" };
   };
 
+  const percent = (value) => (value / 100) * ACTUAL_SIZE;
+
   const fitScale = () => {
     const { w, h: height } = store.design;
-    const roomW = stage.clientWidth - 96;
-    const roomH = stage.clientHeight - 130;
-    return clamp(Math.min(roomW / w, roomH / height) * 0.85, 20, 700);
+    const inner = getComputedStyle(stage.firstChild);
+    const roomW = stage.clientWidth - parseFloat(inner.paddingLeft) - parseFloat(inner.paddingRight);
+    const roomH = stage.clientHeight - parseFloat(inner.paddingTop) - parseFloat(inner.paddingBottom);
+    return clamp(Math.min(roomW / w, roomH / height) * 0.96, percent(MIN_ZOOM), 700);
   };
 
   /* ---------- Drawing ---------- */
@@ -39,7 +45,7 @@ window.VG = window.VG || {};
     board.style.height = `${height * scale}px`;
     board.querySelector(".voucher")?.remove();
     board.prepend(voucher);
-    zoomLabel.textContent = `${Math.round((scale / 96) * 100)}%`;
+    zoomBar.show();
     drawOverlay();
   };
 
@@ -187,7 +193,11 @@ window.VG = window.VG || {};
       };
     } else {
       store.select([]);
-      return;
+      if (event.pointerType !== "mouse") return; // Touch screens already scroll by dragging.
+      const canScroll = stage.scrollWidth > stage.clientWidth || stage.scrollHeight > stage.clientHeight;
+      if (!canScroll) return;
+      drag = { mode: "pan", point, start: { left: stage.scrollLeft, top: stage.scrollTop } };
+      stage.classList.add("panning");
     }
     drag.key = `drag-${uid()}`;
     drag.pointerId = event.pointerId;
@@ -202,6 +212,10 @@ window.VG = window.VG || {};
     const px = { x: event.clientX - drag.point.x, y: event.clientY - drag.point.y };
     if (!drag.moved && Math.hypot(px.x, px.y) < 3) return;
     drag.moved = true;
+    if (drag.mode === "pan") {
+      stage.scrollTo(drag.start.left - px.x, drag.start.top - px.y);
+      return;
+    }
     const delta = { x: px.x / scale, y: px.y / scale };
     const free = event.altKey; // Hold Alt to turn off snapping.
     if (drag.mode === "move") moveBy(delta, free, event.shiftKey);
@@ -221,7 +235,8 @@ window.VG = window.VG || {};
     store.endGroup();
     // A plain click on one item of a group selects just that item.
     if (done.mode === "move" && !done.moved && done.wasSelected && !event.shiftKey) store.select(done.clickedId);
-    if (done.moved) draw();
+    stage.classList.remove("panning");
+    if (done.moved && done.mode !== "pan") draw();
   };
 
   const moveBy = (delta, free, straight) => {
@@ -519,9 +534,93 @@ window.VG = window.VG || {};
     });
   };
 
-  const setZoom = (value) => {
-    zoom = value ? clamp(value, 20, 1500) : null;
+  /**
+   * Changes the zoom, in pixels per inch. Without a value it fits the voucher to the screen.
+   * The point under the mouse stays where it is, so scrolling zooms into what you're looking at.
+   */
+  const setZoom = (value, pointer) => {
+    const before = board.getBoundingClientRect();
+    const view = stage.getBoundingClientRect();
+    const at = pointer || { x: view.left + view.width / 2, y: view.top + view.height / 2 };
+    const spot = { x: (at.x - before.left) / before.width, y: (at.y - before.top) / before.height };
+    zoom = value ? clamp(value, percent(MIN_ZOOM), percent(MAX_ZOOM)) : null;
     draw();
+    const after = board.getBoundingClientRect();
+    stage.scrollLeft += after.left + spot.x * after.width - at.x;
+    stage.scrollTop += after.top + spot.y * after.height - at.y;
+  };
+
+  const onWheel = (event) => {
+    if (event.shiftKey) return; // Shift + scroll moves sideways, like everywhere else.
+    event.preventDefault();
+    if (drag || editingId) return;
+    const lines = event.deltaMode === 1 ? 33 : 1; // Firefox can count in lines instead of pixels.
+    const distance = clamp(event.deltaY * lines, -150, 150);
+    // Pinching on a touchpad sends small steps with Ctrl pressed.
+    setZoom(scale * Math.exp(-distance * (event.ctrlKey ? 0.008 : 0.0015)), { x: event.clientX, y: event.clientY });
+  };
+
+  /** Fit button, a percent you can type, and a slider. */
+  const buildZoomBar = () => {
+    const input = h("input", { type: "text", inputmode: "numeric", "aria-label": "Zoom percent", autocomplete: "off" });
+    // Zoom feels even when every step multiplies, so the slider runs on a logarithmic scale.
+    const slider = h("input", {
+      type: "range",
+      min: Math.log(MIN_ZOOM),
+      max: Math.log(MAX_ZOOM),
+      step: "any",
+      "aria-label": "Zoom",
+    });
+    const presets = h(
+      "button",
+      { type: "button", "aria-label": "Zoom presets", "aria-expanded": "false" },
+      icon("chevron"),
+    );
+
+    const apply = () => {
+      const typed = parseFloat(input.value.replace(",", "."));
+      if (typed > 0 && Math.round(typed) !== current()) setZoom(percent(typed));
+      show(true);
+    };
+    const current = () => Math.round((scale / ACTUAL_SIZE) * 100);
+    const show = (force) => {
+      if (force || document.activeElement !== input) input.value = `${current()}%`;
+      const position = Math.log((scale / ACTUAL_SIZE) * 100);
+      slider.value = position;
+      slider.setAttribute("aria-valuetext", `${current()}%`);
+      const filled = (position - Math.log(MIN_ZOOM)) / (Math.log(MAX_ZOOM) - Math.log(MIN_ZOOM));
+      slider.style.setProperty("--filled", clamp(filled, 0, 1));
+    };
+
+    input.onfocus = () => input.select();
+    input.onblur = apply;
+    input.onkeydown = (event) => {
+      if (event.key === "Enter") {
+        apply();
+        input.select();
+      } else if (event.key === "Escape") {
+        show(true);
+        input.blur();
+      }
+    };
+    slider.oninput = () => setZoom(percent(Math.exp(slider.value)));
+    presets.onclick = () =>
+      VG.menu(presets, [
+        { icon: "fit", label: "Fit to screen", run: () => setZoom(null) },
+        ...[50, 100, 200, 400, 800].map((value) => ({ label: `${value}%`, run: () => setZoom(percent(value)) })),
+      ]);
+
+    const bar = h(
+      "div",
+      { class: "zoom-bar", role: "group", "aria-label": "Zoom" },
+      VG.iconButton("fit", "Fit to screen", () => setZoom(null)),
+      h("div", { class: "zoom-value" }, input, presets),
+      VG.iconButton("zoomOut", "Zoom out", () => setZoom(scale / 1.2)),
+      slider,
+      VG.iconButton("zoomIn", "Zoom in", () => setZoom(scale * 1.2)),
+    );
+    bar.show = show;
+    return bar;
   };
 
   /* ---------- Setup ---------- */
@@ -594,20 +693,7 @@ window.VG = window.VG || {};
       tool("qr", "QR", () => add("qr")),
     );
 
-    zoomLabel = h("button", {
-      type: "button",
-      class: "zoom-label",
-      title: "Fit to screen",
-      onclick: () => setZoom(null),
-    });
-    const zoomBar = h(
-      "div",
-      { class: "zoom-bar" },
-      VG.iconButton("subtract", "Zoom out", () => setZoom(scale / 1.2)),
-      zoomLabel,
-      VG.iconButton("add", "Zoom in", () => setZoom(scale * 1.2)),
-      VG.iconButton("fit", "Fit to screen", () => setZoom(null)),
-    );
+    zoomBar = buildZoomBar();
     root.append(tools, stage, zoomBar);
 
     stage.addEventListener("pointerdown", onPointerDown);
@@ -616,15 +702,7 @@ window.VG = window.VG || {};
       const id = target?.closest(".v-el")?.dataset.id;
       if (id) startTextEdit(id);
     });
-    stage.addEventListener(
-      "wheel",
-      (event) => {
-        if (!event.ctrlKey && !event.metaKey) return;
-        event.preventDefault();
-        setZoom(scale * Math.exp(-event.deltaY * 0.002));
-      },
-      { passive: false },
-    );
+    stage.addEventListener("wheel", onWheel, { passive: false });
     stage.addEventListener("dragover", (event) => event.preventDefault());
     stage.addEventListener("drop", (event) => {
       event.preventDefault();

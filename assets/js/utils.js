@@ -124,7 +124,7 @@ window.VG = window.VG || {};
         item.run();
       };
       const props = { type: "button", role: "menuitem", class: item.danger ? "danger" : "", onclick: run };
-      box.append(h("button", props, icon(item.icon), h("span", {}, item.label)));
+      box.append(h("button", props, item.icon ? icon(item.icon) : null, h("span", {}, item.label)));
     }
     /** Arrow keys move through the menu. Returns true when the key was used. */
     const onKeyInside = (event, closeMenu) => {

@@ -42,6 +42,7 @@
   --on-accent: var(--on-accent-light);
   --danger: #c9252d;
   --warn: #8a5300;
+  --thumb-ring: #ffffff;
   --shadow: 0 8px 28px rgb(15 23 42 / 14%);
 }
 
@@ -62,6 +63,7 @@
   --on-accent: var(--on-accent-dark);
   --danger: #ff7b80;
   --warn: #f2b45c;
+  --thumb-ring: #474c53;
   --shadow: 0 8px 28px rgb(0 0 0 / 50%);
 }
 
@@ -84,6 +86,7 @@
     --on-accent: var(--on-accent-dark);
     --danger: #ff7b80;
     --warn: #f2b45c;
+    --thumb-ring: #474c53;
     --shadow: 0 8px 28px rgb(0 0 0 / 50%);
   }
 }
@@ -103,11 +106,16 @@
 html,
 body {
   height: 100%;
+  font:
+    15px/24px "Gabarito",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
 }
 
 body {
   font:
-    14px/1.45 "Roboto",
+    15px/24px "Gabarito",
     "Segoe UI",
     system-ui,
     sans-serif;
@@ -141,13 +149,15 @@ button:disabled {
 }
 
 h1 {
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 600;
+  line-height: 28px;
 }
 
 h2 {
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 600;
+  line-height: 24px;
 }
 
 ul {
@@ -163,8 +173,9 @@ ul {
 }
 
 .hint {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
+  line-height: 20px;
 }
 
 .visually-hidden {
@@ -177,7 +188,7 @@ ul {
 
 #app {
   display: grid;
-  grid-template: 56px minmax(0, 1fr) / 76px minmax(0, 1fr);
+  grid-template: 80px minmax(0, 1fr) / 96px minmax(0, 1fr);
   height: 100dvh;
 }
 
@@ -185,13 +196,13 @@ ul {
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 0 16px;
+  gap: 24px;
+  padding: 0 24px;
   border-bottom: 1px solid var(--line);
 }
 
 .logo {
-  height: 28px;
+  height: 48px;
   width: auto;
 }
 
@@ -200,19 +211,21 @@ ul {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
 }
 
 #design-name {
   field-sizing: content;
   min-width: 60px;
   max-width: 320px;
-  padding: 6px 10px;
+  padding: 0 14px;
   font-weight: 500;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 14px;
   background: none;
   text-overflow: ellipsis;
+  height: 44px;
+  font-size: 16px;
 }
 
 #design-name:hover {
@@ -225,14 +238,14 @@ ul {
 }
 
 #save-status {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 
 #main-action {
@@ -242,8 +255,8 @@ ul {
 .rail {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px 8px;
+  gap: 8px;
+  padding: 20px 12px;
   border-right: 1px solid var(--line);
 }
 
@@ -251,11 +264,12 @@ ul {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 8px 0 6px;
-  font-size: 11px;
-  border-radius: 12px;
+  gap: 4px;
+  padding: 10px 0 8px;
+  font-size: 13px;
+  border-radius: 16px;
   color: var(--muted);
+  line-height: 18px;
 }
 
 .rail button:hover {
@@ -289,7 +303,7 @@ ul {
 
 main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 304px;
+  grid-template-columns: minmax(0, 1fr) 360px;
   min-height: 0;
 }
 
@@ -326,10 +340,10 @@ main {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 14px;
-  font-weight: 500;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  font-weight: 600;
   white-space: nowrap;
   border-radius: 99px;
   background: var(--soft);
@@ -352,9 +366,9 @@ main {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
 }
 
 .icon-btn:hover:not(:disabled) {
@@ -362,13 +376,14 @@ main {
 }
 
 .icon-btn.small {
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
 }
 
 .icon-btn.small .icon {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 .link {
@@ -387,14 +402,15 @@ main {
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .chip {
-  padding: 4px 9px;
-  font-size: 12px;
+  padding: 6px 12px;
+  font-size: 14px;
   border-radius: 99px;
   border: 1px solid var(--line);
+  line-height: 20px;
 }
 
 .chip:hover {
@@ -409,8 +425,8 @@ main {
   z-index: 1;
   display: flex;
   align-items: center;
-  height: 52px;
-  padding: 0 10px 0 16px;
+  height: 76px;
+  padding: 0 16px 0 24px;
   background: var(--bg);
 }
 
@@ -423,13 +439,13 @@ main {
 }
 
 .panel-head .icon-btn {
-  width: 32px;
+  width: 36px;
 }
 
 .section {
   display: grid;
-  gap: 10px;
-  padding: 14px 16px 16px;
+  gap: 16px;
+  padding: 24px;
   border-top: 1px solid var(--line);
 }
 
@@ -437,34 +453,43 @@ main {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: 12px;
 }
 
 .row .btn {
-  padding: 0 8px;
-  font-size: 13px;
+  padding: 0 12px;
+  font-size: 15px;
 }
 
 .field {
-  display: grid;
-  gap: 4px;
+  display: block;
   min-width: 0;
+  position: relative;
 }
 
 .field-label {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
+  position: absolute;
+  top: 9px;
+  left: 17px;
+  z-index: 1;
+  line-height: 18px;
+  pointer-events: none;
+  white-space: nowrap;
 }
 
 .input {
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 36px;
-  padding: 0 10px;
+  min-height: 60px;
+  padding: 0 16px;
   border: 1px solid var(--field-line);
-  border-radius: 12px;
+  border-radius: 16px;
   background: transparent;
+  font-size: 16px;
+  transition: border-color 0.15s;
 }
 
 .input:hover {
@@ -483,8 +508,8 @@ main {
   flex: 1;
   width: 100%;
   min-width: 0;
-  height: 34px;
-  padding: 0;
+  height: 58px;
+  padding: 22px 0 2px;
   border: 0;
   outline: 0;
   background: transparent;
@@ -500,14 +525,21 @@ main {
 
 .input .unit {
   padding-left: 4px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
+  padding: 22px 0 2px 6px;
+}
+
+/* The color dot sits left of the value, so its label moves over. */
+.color-field .field-label {
+  left: 55px;
 }
 
 textarea.input {
   display: block;
-  padding: 8px 10px;
+  padding: 30px 16px 14px;
   resize: vertical;
+  line-height: 24px;
 }
 
 ::placeholder {
@@ -522,7 +554,7 @@ textarea.input {
 
 .input.select select {
   appearance: none;
-  padding: 0 28px 0 10px;
+  padding: 22px 40px 2px 16px;
   text-overflow: ellipsis;
   cursor: pointer;
 }
@@ -534,23 +566,23 @@ textarea.input {
 
 .input.select .icon {
   position: absolute;
-  right: 8px;
-  width: 16px;
-  height: 16px;
+  right: 14px;
+  width: 20px;
+  height: 20px;
   pointer-events: none;
   color: var(--muted);
 }
 
 .input.color {
-  gap: 8px;
-  padding: 0 6px;
+  gap: 12px;
+  padding: 0 10px 0 14px;
 }
 
 .swatch {
   position: relative;
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   overflow: hidden;
   border-radius: 50%;
   border: 1px solid var(--field-line);
@@ -575,9 +607,9 @@ textarea.input {
 
 .segmented {
   display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 12px;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
   background: var(--soft);
 }
 
@@ -585,10 +617,10 @@ textarea.input {
   flex: 1;
   display: grid;
   place-items: center;
-  min-height: 30px;
-  padding: 0 4px;
-  font-size: 13px;
-  border-radius: 9px;
+  min-height: 42px;
+  padding: 0 6px;
+  font-size: 15px;
+  border-radius: 12px;
   color: var(--muted);
 }
 
@@ -621,30 +653,31 @@ textarea.input {
 .check {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  gap: 12px;
+  font-size: 15px;
 }
 
 .check input {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   accent-color: var(--accent);
+  flex: none;
 }
 
 .layers {
   display: grid;
-  gap: 2px;
-  margin: 0 -8px;
+  gap: 4px;
+  margin: 0 -12px;
 }
 
 .layers button {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
   width: 100%;
-  padding: 7px 8px;
+  padding: 10px 12px;
   text-align: left;
-  border-radius: 10px;
+  border-radius: 14px;
 }
 
 .layers button:hover {
@@ -666,26 +699,27 @@ textarea.input {
 
 .tools {
   position: absolute;
-  top: 14px;
+  top: 24px;
   left: 50%;
   z-index: 3;
   display: flex;
-  gap: 2px;
-  max-width: calc(100% - 16px);
-  padding: 4px;
+  gap: 4px;
+  max-width: calc(100% - 32px);
+  padding: 6px;
   transform: translateX(-50%);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 20px;
   background: var(--raised);
 }
 
 .tool {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 10px;
-  font-size: 13px;
-  border-radius: 12px;
+  gap: 8px;
+  padding: 8px 14px;
+  font-size: 15px;
+  border-radius: 14px;
+  flex: none;
 }
 
 .tool:hover {
@@ -706,7 +740,7 @@ textarea.input {
   min-height: 100%;
   width: max-content;
   height: max-content;
-  padding: 66px 48px 64px;
+  padding: 110px 72px 120px;
 }
 
 .board {
@@ -874,8 +908,8 @@ textarea.input {
 .board-size {
   position: absolute;
   left: 0;
-  bottom: -30px;
-  font-size: 12px;
+  bottom: -40px;
+  font-size: 14px;
   white-space: nowrap;
   color: var(--muted);
 }
@@ -897,27 +931,102 @@ textarea.input {
   height: 1px;
 }
 
+.panning {
+  cursor: grabbing;
+}
+
 .zoom-bar {
   position: absolute;
-  right: 14px;
-  bottom: 14px;
+  right: 24px;
+  bottom: 24px;
   z-index: 3;
   display: flex;
   align-items: center;
-  padding: 2px;
+  gap: 4px;
+  padding: 6px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--raised);
 }
 
-.zoom-bar .icon-btn {
-  width: 30px;
-  height: 30px;
+.zoom-value {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  margin-right: 4px;
+  border-radius: 14px;
+  background: var(--soft);
 }
 
-.zoom-label {
-  min-width: 44px;
-  font-size: 12px;
+.zoom-value:focus-within {
+  outline: 2px solid var(--accent-text);
+}
+
+.zoom-value input {
+  width: 68px;
+  height: 100%;
+  padding: 0 0 0 16px;
+  border: 0;
+  outline: 0;
+  background: none;
+}
+
+.zoom-value button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 100%;
+  border-radius: 14px;
+}
+
+.zoom-value .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.zoom-bar input[type="range"] {
+  --track: linear-gradient(var(--accent-text) 0 0) 0 / calc(10px + (100% - 20px) * var(--filled)) no-repeat
+    var(--field-line);
+  appearance: none;
+  width: 140px;
+  height: 24px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.zoom-bar input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--track);
+}
+
+.zoom-bar input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--track);
+}
+
+/* A dot in the accent color with a ring around it. */
+.zoom-bar input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border: 4px solid var(--thumb-ring);
+  border-radius: 50%;
+  background: var(--accent-text);
+  box-shadow: 0 0 0 1px var(--field-line);
+}
+
+.zoom-bar input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 4px solid var(--thumb-ring);
+  border-radius: 50%;
+  background: var(--accent-text);
+  box-shadow: 0 0 0 1px var(--field-line);
 }
 
 /* ---------- Vouchers (screen and paper) ----------
@@ -976,7 +1085,7 @@ textarea.input {
 
 #preview {
   overflow: auto;
-  padding: 24px;
+  padding: 40px;
 }
 
 #preview .sheet {
@@ -996,9 +1105,9 @@ textarea.input {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  margin-bottom: 16px;
-  font-size: 13px;
+  gap: 8px;
+  margin-bottom: 24px;
+  font-size: 15px;
   color: var(--muted);
 }
 
@@ -1028,13 +1137,14 @@ textarea.input {
 
 textarea.codes {
   font-family: "Roboto Mono", monospace;
-  font-size: 13px;
+  font-size: 15px;
+  padding: 14px 16px;
 }
 
 .code-status {
   display: flex;
-  gap: 12px;
-  font-size: 12px;
+  gap: 16px;
+  font-size: 14px;
   color: var(--muted);
 }
 
@@ -1044,10 +1154,10 @@ textarea.codes {
 
 .summary {
   display: grid;
-  gap: 2px;
-  padding: 10px 12px;
-  font-size: 13px;
-  border-radius: 12px;
+  gap: 4px;
+  padding: 16px;
+  font-size: 15px;
+  border-radius: 16px;
   background: var(--soft);
 }
 
@@ -1057,8 +1167,8 @@ textarea.codes {
 
 .notice {
   display: flex;
-  gap: 6px;
-  margin-top: 6px;
+  gap: 8px;
+  margin-top: 8px;
   color: var(--warn);
 }
 
@@ -1066,14 +1176,14 @@ textarea.codes {
   display: grid;
   place-items: center;
   align-content: center;
-  gap: 6px;
+  gap: 8px;
   height: 100%;
   text-align: center;
   color: var(--muted);
 }
 
 .empty h2 {
-  font-size: 15px;
+  font-size: 18px;
   color: var(--text);
 }
 
@@ -1081,13 +1191,13 @@ textarea.codes {
 
 #library {
   overflow-y: auto;
-  padding: 24px max(24px, calc(50% - 520px));
+  padding: 48px max(48px, calc(50% - 560px));
 }
 
 .library-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
 }
 
 .library-head > div {
@@ -1100,15 +1210,15 @@ textarea.codes {
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
-  gap: 16px;
-  margin: 16px 0 36px;
+  grid-template-columns: repeat(auto-fill, minmax(256px, 1fr));
+  gap: 24px;
+  margin: 24px 0 56px;
 }
 
 .card {
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 28px;
   background: var(--bg);
 }
 
@@ -1129,7 +1239,7 @@ textarea.codes {
 .thumb {
   display: grid;
   place-items: center;
-  height: 136px;
+  height: 176px;
   background: var(--soft);
 }
 
@@ -1147,8 +1257,8 @@ textarea.codes {
   display: flex;
   align-items: center;
   gap: 4px;
-  min-height: 56px;
-  padding: 8px 10px 8px 14px;
+  min-height: 80px;
+  padding: 14px 14px 14px 22px;
 }
 
 .card-info > div {
@@ -1159,14 +1269,16 @@ textarea.codes {
 
 .card-info strong {
   overflow: hidden;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
+  font-size: 16px;
 }
 
 .card-info span {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
+  line-height: 20px;
 }
 
 /* ---------- Menu, message and help window ---------- */
@@ -1174,10 +1286,10 @@ textarea.codes {
 .menu {
   position: fixed;
   z-index: 20;
-  min-width: 168px;
-  padding: 5px;
+  min-width: 200px;
+  padding: 8px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--raised);
   box-shadow: var(--shadow);
 }
@@ -1185,11 +1297,11 @@ textarea.codes {
 .menu button {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 10px 12px;
   text-align: left;
-  border-radius: 10px;
+  border-radius: 14px;
 }
 
 .menu button:hover,
@@ -1209,24 +1321,24 @@ textarea.codes {
 /* Theme and accent color popup */
 .appearance {
   display: grid;
-  gap: 10px;
-  width: 272px;
-  padding: 14px;
+  gap: 16px;
+  width: 344px;
+  padding: 20px;
 }
 
 .appearance .segmented button {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
   width: auto;
   padding: 0 4px;
-  border-radius: 9px;
+  border-radius: 12px;
 }
 
 .appearance .segmented .icon {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
 }
 
 .accents {
@@ -1237,8 +1349,8 @@ textarea.codes {
 .menu button.accent {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   color: #ffffff;
   border-radius: 50%;
@@ -1264,8 +1376,8 @@ textarea.codes {
 .accent-custom {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  gap: 12px;
+  font-size: 15px;
   cursor: pointer;
 }
 
@@ -1285,13 +1397,13 @@ textarea.codes {
   z-index: 30;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 20px;
   width: max-content;
   max-width: calc(100vw - 32px);
-  padding: 11px 18px;
+  padding: 14px 22px;
   color: #ffffff;
   background: #2c3036;
-  border-radius: 14px;
+  border-radius: 18px;
   box-shadow: var(--shadow);
   opacity: 0;
   visibility: hidden;
@@ -1311,14 +1423,14 @@ textarea.codes {
 }
 
 dialog {
-  width: min(560px, calc(100vw - 32px));
+  width: min(640px, calc(100vw - 32px));
   max-height: min(720px, calc(100dvh - 32px));
   margin: auto;
   padding: 0;
   overflow: hidden;
   color: var(--text);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 28px;
   background: var(--bg);
   box-shadow: var(--shadow);
 }
@@ -1336,21 +1448,21 @@ dialog header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 12px 12px 20px;
+  padding: 16px 16px 16px 32px;
   border-bottom: 1px solid var(--line);
 }
 
 .dialog-body {
   display: grid;
-  gap: 8px;
+  gap: 12px;
   justify-items: start;
-  padding: 16px 20px 20px;
+  padding: 24px 32px 32px;
   overflow-y: auto;
 }
 
 .dialog-body h2 {
-  margin-top: 10px;
-  font-size: 14px;
+  margin-top: 16px;
+  font-size: 17px;
 }
 
 .dialog-body p:not(.hint) {
@@ -1360,41 +1472,53 @@ dialog header {
 #grabber {
   width: 100%;
   height: 130px;
-  padding: 12px;
+  padding: 16px;
   overflow: auto;
   font:
     12px/1.5 "Roboto Mono",
     monospace;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--soft);
 }
 
 .shortcuts {
   display: grid;
-  gap: 6px;
-  font-size: 13px;
+  gap: 10px;
+  font-size: 15px;
   color: var(--muted);
 }
 
 kbd {
-  padding: 1px 6px;
+  padding: 2px 8px;
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--soft);
+}
+
+/* ---------- Smaller laptops ---------- */
+
+@media (max-width: 1240px) {
+  main {
+    grid-template-columns: minmax(0, 1fr) 328px;
+  }
+
+  .tool span {
+    display: none;
+  }
 }
 
 /* ---------- Phones and small tablets ---------- */
 
 @media (max-width: 860px) {
   #app {
-    grid-template: 52px minmax(0, 1fr) auto / minmax(0, 1fr);
+    grid-template: 64px minmax(0, 1fr) auto / minmax(0, 1fr);
   }
 
   .topbar {
     gap: 8px;
-    padding: 0 10px;
+    padding: 0 12px;
   }
 
   .logo,
@@ -1452,17 +1576,32 @@ kbd {
     scrollbar-width: none;
   }
 
-  .tool span {
-    display: none;
-  }
-
   .stage-inner {
-    padding: 58px 32px 48px;
+    padding: 76px 28px 84px;
   }
 
   .zoom-bar {
     right: 8px;
     bottom: 8px;
+  }
+
+  /* Phones pinch or tap instead, and the voucher needs the room. */
+  .zoom-bar input[type="range"] {
+    display: none;
+  }
+
+  .zoom-bar .icon-btn,
+  .zoom-value {
+    height: 36px;
+  }
+
+  .section {
+    padding: 20px;
+  }
+
+  .panel-head {
+    height: 64px;
+    padding-left: 20px;
   }
 
   /* 16px text stops iPhones from zooming in on every field. */

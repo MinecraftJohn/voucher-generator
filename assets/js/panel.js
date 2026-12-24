@@ -77,7 +77,7 @@ window.VG = window.VG || {};
     track(show);
     return h(
       "div",
-      { class: "field" },
+      { class: "field color-field" },
       h("span", { class: "field-label" }, label),
       h("span", { class: "input color" }, swatch, hex, clear),
     );

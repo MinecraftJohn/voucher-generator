@@ -155,7 +155,7 @@ window.VG = window.VG || {};
         ),
       ),
       h("ul", { class: "cards" }, designs.map(designCard)),
-      h("h1", {}, "Start from a template"),
+      h("h1", {}, "Template"),
       h("ul", { class: "cards" }, VG.TEMPLATES.map(templateCard)),
     );
     await Promise.all([...designs, ...VG.TEMPLATES.map((_, i) => VG.fromTemplate(i))].map(VG.loadFonts));
