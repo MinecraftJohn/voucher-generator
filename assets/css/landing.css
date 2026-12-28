@@ -100,8 +100,8 @@
 
 .hero p {
   max-width: 28.5em;
-  margin-top: 52px;
-  font-size: 20px;
+  margin-top: 24px;
+  font-size: 18px;
   line-height: 1.4;
 }
 
@@ -110,7 +110,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 32px;
+  margin-top: 64px;
 }
 
 /* ---------- Footer ---------- */
@@ -120,6 +120,24 @@
   align-self: end;
   justify-self: end;
   padding: 0 var(--edge) var(--edge) 24px;
+}
+
+.source-link {
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.24;
+}
+
+.source-link:hover,
+.source-link:focus-visible {
+  opacity: 1;
+}
+
+.source-link .icon {
+  position: relative;
+  top: -1px;
+  width: 16px;
+  height: 16px;
 }
 
 /* ---------- Laptops ---------- */
@@ -133,10 +151,6 @@
 
   .hero h1 {
     font-size: 54px;
-  }
-
-  .hero p {
-    margin-top: 36px;
   }
 }
 
@@ -152,9 +166,5 @@
   .hero h1 {
     margin-top: 20px;
     font-size: 34px;
-  }
-
-  .hero p {
-    margin-top: 20px;
   }
 }
