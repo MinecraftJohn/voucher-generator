@@ -90,7 +90,7 @@ window.VG = window.VG || {};
       if (isDefault) root.style.removeProperty(name);
       else root.style.setProperty(name, value);
     }
-    // The shades are saved too, so index.html can apply them before the page is drawn.
+    // The shades are saved too, so app.html can apply them before the page is drawn.
     storage.local.set("accent", JSON.stringify(isDefault ? { color } : { color, shades }));
   };
   const restoreAccent = () => {

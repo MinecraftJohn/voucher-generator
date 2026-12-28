@@ -201,7 +201,8 @@ ul {
   border-bottom: 1px solid var(--line);
 }
 
-.logo {
+.logo img {
+  display: block;
   height: 38px;
   width: auto;
 }

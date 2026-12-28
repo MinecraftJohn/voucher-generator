@@ -49,6 +49,15 @@
     };
     name.onkeydown = (event) => event.key === "Enter" && name.blur();
 
+    // Leaving right after an edit could cut off the save, so finish it first.
+    byId("home-link").onclick = async (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return; // Opens in a new tab or window.
+      event.preventDefault();
+      VG.editor.finishTextEdit();
+      await store.saveNow();
+      if (store.saveState !== "error") location.href = byId("home-link").href;
+    };
+
     byId("undo").onclick = store.undo;
     byId("redo").onclick = store.redo;
     main.onclick = () => (store.view === "print" ? VG.printView.printNow() : store.setView("print"));
