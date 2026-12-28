@@ -14,9 +14,13 @@
     <link rel="stylesheet" href="assets/css/style.css" />
     <link rel="stylesheet" href="assets/css/landing.css" />
     <script>
-      // Uses the theme picked in the app. Runs before anything is drawn, so the page never flashes.
+      // Uses the theme and accent picked in the app. Runs before anything is drawn, so the page never flashes.
       try {
         document.documentElement.dataset.theme = localStorage.getItem("vg-theme") || "system";
+        const accent = JSON.parse(localStorage.getItem("vg-accent"));
+        for (const [name, value] of Object.entries(accent?.shades || {})) {
+          document.documentElement.style.setProperty(name, value);
+        }
       } catch {}
     </script>
   </head>
@@ -37,15 +41,15 @@
         codes and print. It's free, and there's no account needed.
       </p>
       <div class="hero-actions">
-        <a href="app.html" class="cta">
-          <svg viewBox="288 732 28 28" aria-hidden="true">
+        <a href="app.html" class="btn primary">
+          <svg class="icon" viewBox="0 0 20 20" aria-hidden="true">
             <path
-              d="M307.247 733.404C308.986 733.404 310.396 734.814 310.396 736.553L310.395 737.607L311.445 737.608C313.956 737.61 315.992 739.645 315.995 742.155L316 750.548C316.003 752.286 314.593 753.698 312.854 753.699L310.392 753.697V755.447C310.392 757.186 308.982 758.596 307.243 758.596H296.747C295.008 758.596 293.598 757.186 293.598 755.447L293.599 753.697L291.149 753.697C289.41 753.697 288 752.288 288 750.549V742.156C288 739.644 290.036 737.608 292.548 737.608L293.597 737.607L293.598 736.553C293.598 734.814 295.008 733.404 296.747 733.404H307.247ZM307.243 748.099H296.747C296.167 748.099 295.697 748.569 295.697 749.149V755.447C295.697 756.026 296.167 756.496 296.747 756.496H307.243C307.823 756.496 308.293 756.026 308.293 755.447V749.149C308.293 748.569 307.823 748.099 307.243 748.099ZM311.444 739.707H292.548C291.196 739.707 290.099 740.804 290.099 742.156V750.549C290.099 751.128 290.569 751.598 291.149 751.598L293.598 751.598V749.149C293.598 747.41 295.008 746 296.747 746H307.243C308.982 746 310.392 747.41 310.392 749.149L310.393 751.598L312.887 751.599C313.451 751.58 313.902 751.118 313.901 750.55L313.896 742.157C313.894 740.805 312.797 739.709 311.444 739.707ZM307.247 735.504H296.747C296.167 735.504 295.697 735.974 295.697 736.553L295.696 737.607H308.296L308.296 736.553C308.296 735.974 307.826 735.504 307.247 735.504Z"
+              d="M5 4.5C5 3.67 5.67 3 6.5 3h7c.83 0 1.5.67 1.5 1.5V5h.5A2.5 2.5 0 0 1 18 7.5v5c0 .83-.67 1.5-1.5 1.5H15v1.5c0 .83-.67 1.5-1.5 1.5h-7A1.5 1.5 0 0 1 5 15.5V14H3.5A1.5 1.5 0 0 1 2 12.5v-5A2.5 2.5 0 0 1 4.5 5H5zM6 5h8v-.5a.5.5 0 0 0-.5-.5h-7a.5.5 0 0 0-.5.5zm-1 8v-1.5c0-.83.67-1.5 1.5-1.5h7c.83 0 1.5.67 1.5 1.5V13h1.5a.5.5 0 0 0 .5-.5v-5c0-.83-.67-1.5-1.5-1.5h-11C3.67 6 3 6.67 3 7.5v5c0 .28.22.5.5.5zm1.5-2a.5.5 0 0 0-.5.5v4c0 .28.22.5.5.5h7a.5.5 0 0 0 .5-.5v-4a.5.5 0 0 0-.5-.5z"
             />
           </svg>
           Create vouchers
         </a>
-        <a href="https://github.com/MinecraftJohn/wifi-connect-print" class="cta-second">Get the extension</a>
+        <a href="https://github.com/MinecraftJohn/wifi-connect-print" class="btn">Get the extension</a>
       </div>
     </main>
 

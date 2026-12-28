@@ -1,8 +1,10 @@
 /* The landing page (index.html). Colors, fonts and themes come from style.css.
-   Sizes follow the 1920 x 1080 design and shrink with the window. */
+   Sizes follow the 1920 x 1080 design, with smaller steps for laptops and phones at the bottom. */
 
 .landing {
-  --side: clamp(24px, 13.333vw, 256px);
+  --side: 256px;
+  --edge: 57px;
+  --hexagon: 160px; /* height of a small hexagon */
 
   display: grid;
   grid-template-rows: 1fr auto 1fr;
@@ -31,8 +33,6 @@
 /* ---------- Background ---------- */
 
 .hexagons {
-  --unit: clamp(80px, 8.333vw, 220px); /* height of a small hexagon */
-
   position: fixed;
   inset: 0;
   z-index: -1;
@@ -41,39 +41,39 @@
 
 .hexagon {
   position: absolute;
-  height: calc(var(--unit) * var(--scale, 1));
+  height: calc(var(--hexagon) * var(--scale, 1));
   aspect-ratio: 138.56 / 160;
 }
 
 .top-right-1 {
-  top: calc(var(--unit) * 0.23);
-  right: calc(var(--unit) * 0.334);
+  top: calc(var(--hexagon) * 0.23);
+  right: calc(var(--hexagon) * 0.334);
   opacity: 0.04;
 }
 
 .top-right-2 {
-  top: calc(var(--unit) * 0.919);
-  right: calc(var(--unit) * 1.209);
+  top: calc(var(--hexagon) * 0.919);
+  right: calc(var(--hexagon) * 1.209);
   opacity: 0.02;
 }
 
 .bottom-left-1 {
   --scale: 3;
-  bottom: calc(var(--unit) * -1.131);
-  left: calc(var(--unit) * -0.625);
+  bottom: calc(var(--hexagon) * -1.131);
+  left: calc(var(--hexagon) * -0.625);
   opacity: 0.08;
 }
 
 .bottom-left-2 {
-  bottom: calc(var(--unit) * 1.056);
-  left: calc(var(--unit) * 2.125);
+  bottom: calc(var(--hexagon) * 1.056);
+  left: calc(var(--hexagon) * 2.125);
   opacity: 0.04;
 }
 
 .bottom-right {
   --scale: 6;
-  right: calc(var(--unit) * -1.959);
-  bottom: calc(var(--unit) * -3.288);
+  right: calc(var(--hexagon) * -1.959);
+  bottom: calc(var(--hexagon) * -3.288);
   opacity: 0.08;
 }
 
@@ -92,16 +92,16 @@
 }
 
 .hero h1 {
-  margin-top: clamp(20px, 1.5vw, 29px);
-  font-size: clamp(34px, 26.4px + 1.96vw, 64px);
+  margin-top: 28px;
+  font-size: 64px;
   font-weight: 700;
   line-height: 1.2;
 }
 
 .hero p {
   max-width: 28.5em;
-  margin-top: clamp(20px, 2.7vw, 52px);
-  font-size: clamp(18px, 16.3px + 0.4vw, 24px);
+  margin-top: 52px;
+  font-size: 24px;
   line-height: 1.2;
 }
 
@@ -109,45 +109,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  margin-top: clamp(32px, 2.7vw, 52px);
-}
-
-.cta,
-.cta-second {
-  display: inline-flex;
-  align-items: center;
-  gap: 16px;
-  height: clamp(56px, 53px + 0.6vw, 64px);
-  padding: 0 32px;
-  font-size: clamp(18px, 16.3px + 0.4vw, 24px);
-  white-space: nowrap;
-  border-radius: 99px;
-}
-
-.landing .cta {
-  color: #ffffff;
-  background: var(--color-denim-800);
-}
-
-.cta:hover {
-  background: var(--color-denim-900);
-}
-
-.cta-second:hover {
-  background: var(--soft);
-}
-
-.cta svg {
-  width: 28px;
-  height: 28px;
-  fill: currentColor;
-}
-
-@media (max-width: 600px) {
-  .landing {
-    --side: 24px;
-  }
+  gap: 12px;
+  margin-top: 52px;
 }
 
 /* ---------- Footer ---------- */
@@ -156,7 +119,7 @@
   grid-row: 3;
   align-self: end;
   justify-self: end;
-  padding: 0 clamp(16px, 2.95vw, 57px) clamp(16px, 2.95vw, 57px) 24px;
+  padding: 0 var(--edge) var(--edge) 24px;
 }
 
 .source-link {
@@ -177,4 +140,51 @@
   width: 16px;
   height: 16px;
   fill: currentColor;
+}
+
+/* ---------- Laptops ---------- */
+
+@media (max-width: 1600px) {
+  .landing {
+    --side: 180px;
+    --edge: 40px;
+    --hexagon: 120px;
+  }
+
+  .hero h1 {
+    font-size: 54px;
+  }
+
+  .hero p {
+    margin-top: 36px;
+    font-size: 20px;
+  }
+
+  .hero-actions {
+    margin-top: 36px;
+  }
+}
+
+/* ---------- Phones and small tablets ---------- */
+
+@media (max-width: 860px) {
+  .landing {
+    --side: 24px;
+    --edge: 16px;
+    --hexagon: 80px;
+  }
+
+  .hero h1 {
+    margin-top: 20px;
+    font-size: 34px;
+  }
+
+  .hero p {
+    margin-top: 20px;
+    font-size: 18px;
+  }
+
+  .hero-actions {
+    margin-top: 32px;
+  }
 }
