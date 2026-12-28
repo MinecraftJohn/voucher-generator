@@ -37,7 +37,7 @@ There's nothing to install or build. Download the project and open `index.html`,
 
 | File | What it does |
 | --- | --- |
-| `index.html`, `assets/css/landing.css` | The landing page |
+| `index.html`, `assets/css/landing.css`, `assets/js/landing.js` | The landing page |
 | `app.html`, `assets/css/style.css` | The app, plus the colors and basics both pages share |
 | `assets/js/model.js` | Defaults, fonts, paper sizes and the starter template |
 | `assets/js/store.js`, `storage.js` | The open design, undo and saving |
