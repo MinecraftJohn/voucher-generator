@@ -7,7 +7,10 @@ window.VG = window.VG || {};
   let root;
 
   const thumbnail = (design) => {
-    const frame = h("div", { class: "thumb" }, VG.renderVoucher(design, SAMPLE, { editing: true }));
+    const draw = () => VG.renderVoucher(design, SAMPLE, { editing: true });
+    const frame = h("div", { class: "thumb" }, draw());
+    // Codes shrink to fit their box, so measure them again once the right font is there.
+    VG.loadFonts(design).then(() => frame.replaceChildren(draw()));
     // 184 × 104 px is the free space inside the card.
     frame.style.setProperty("--u", `${Math.min(184 / design.w, 104 / design.h)}px`);
     return frame;
@@ -153,7 +156,6 @@ window.VG = window.VG || {};
       h("h1", {}, "Templates"),
       h("ul", { class: "cards" }, VG.TEMPLATES.map(templateCard)),
     );
-    await Promise.all([...designs, ...VG.TEMPLATES.map(({ id }) => VG.fromTemplate(id))].map(VG.loadFonts));
   };
 
   VG.library = {

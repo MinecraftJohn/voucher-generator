@@ -30,7 +30,7 @@ It works with Omada Controller and with any other router that gives you voucher 
 
 - Clearing your browser data also deletes your saved designs. Export the ones you want to keep.
 - If you add a QR code with your Wi-Fi password, the exported file contains that password.
-- Google Fonts load from Google, so those need the internet, both when you pick one and when you print with it. The five in the list don't.
+- Google Fonts load from Google, so those need the internet, both when you pick one and when you print with it. The ones already in the font list don't.
 - When printing, keep the scale at 100% so vouchers come out at their real size.
 
 ### Running it yourself
@@ -52,7 +52,7 @@ There's nothing to install or build. Download the project and open `index.html`,
 
 ### Related
 
-Want to print straight from Omada Controller? Try the [Wi-Fi Connect Print browser extension](https://github.com/MinecraftJohn/wifi-connect-print). If you're looking for the old Word and Excel way, it's [still here](assets/voucher-layout-history/How%20to%20use%20advance%20voucher%20layout.md).
+Want to print straight from Omada Controller? Try the [Wi-Fi Connect Print browser extension](https://github.com/MinecraftJohn/wifi-connect-print).
 
 ### Credits
 

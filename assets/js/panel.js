@@ -149,7 +149,7 @@ window.VG = window.VG || {};
       }, `${id}-${key}`),
   });
 
-  /** Looks like a dropdown. It has a few fonts that are ready to use, and two ways to get more. */
+  /** Looks like a dropdown. It has the ready-to-use fonts, the ones picked from this computer, and two ways to get more. */
   const fontField = (id) => {
     const font = bind(id, "font");
     const name = h("span", { class: "font-name" });
@@ -161,12 +161,14 @@ window.VG = window.VG || {};
     );
     button.onclick = () =>
       VG.menu(button, [
-        ...FONTS.filter((item) => item.listed).map((item) => ({
-          label: item.name,
-          style: { "font-family": item.stack },
-          current: item.name === font.get(),
-          run: () => font.set(item.name),
-        })),
+        {
+          list: [...FONTS.filter((item) => item.listed).map((item) => item.name), ...VG.localFonts()].map((label) => ({
+            label,
+            style: { "font-family": VG.fontStack(label) },
+            current: label === font.get(),
+            run: () => font.set(label),
+          })),
+        },
         { divider: true },
         { icon: "search", label: "Find more on Google Fonts", run: () => VG.openGoogleFonts(font.set) },
         { icon: "desktop", label: "Load local font", run: () => VG.openLocalFonts(font.set) },
@@ -208,9 +210,6 @@ window.VG = window.VG || {};
         colorField("Color", bind(el.id, "color")),
         numberField("Size", { ...bind(el.id, "size"), min: 1, max: 400, step: 0.5, digits: 1, unit: "pt" }),
       ),
-      // Not offered anymore, but designs that already use it need a way to change it.
-      el.spacing !== 0 &&
-        numberField("Letter spacing", { ...bind(el.id, "spacing"), min: -5, max: 50, step: 0.25, unit: "pt" }),
     ),
     section(
       "Background",

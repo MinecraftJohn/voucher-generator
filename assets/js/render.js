@@ -26,7 +26,7 @@ window.VG = window.VG || {};
   /** Codes and durations stay on one line, so shrink the font when the text is wider than its box. */
   const fittedSize = (el, text) => {
     ruler.font = `${el.italic ? "italic" : "normal"} ${el.bold ? 700 : 400} 100px ${fontStack(el.font)}`;
-    const width = (ruler.measureText(text).width / 100) * el.size + el.spacing * [...text].length;
+    const width = (ruler.measureText(text).width / 100) * el.size;
     const room = (el.w - el.pad * 2) * 72;
     return width > room && room > 0 ? (el.size * room * 0.99) / width : el.size;
   };
@@ -111,7 +111,6 @@ window.VG = window.VG || {};
         "font-weight": el.bold ? 700 : 400,
         "font-style": el.italic ? "italic" : "normal",
         "text-decoration": el.underline ? "underline" : "none",
-        "letter-spacing": points(el.spacing),
         "text-align": el.align,
         "border-radius": inches(el.radius),
         padding: `0 ${inches(el.pad)}`,

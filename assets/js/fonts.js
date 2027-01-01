@@ -81,6 +81,26 @@ window.VG = window.VG || {};
       (name) => !bundled.has(name) && !ready.has(name) && !isInstalled(name),
     );
 
+  /* ---------- Picked fonts from this computer ---------- */
+
+  const pickedFonts = () => {
+    try {
+      return JSON.parse(VG.storage.local.get("local-fonts")).filter(VG.isFontName);
+    } catch {
+      return [];
+    }
+  };
+  const rememberFont = (name) =>
+    VG.storage.local.set("local-fonts", JSON.stringify([...new Set([...pickedFonts(), name])]));
+
+  /** Every local font that was picked before or that the open design uses, as long as it's still installed. */
+  const localFonts = () => {
+    const inDesign = VG.store.design.elements.filter(isText).map((el) => el.font);
+    const local = inDesign.filter((name) => !googleNames.has(name));
+    const names = [...new Set([...pickedFonts(), ...local])];
+    return names.filter((name) => !FONTS.some((font) => font.name === name) && isInstalled(name));
+  };
+
   /* ---------- Previews ---------- */
 
   /** Gets only the letters in the font's own name, which is a few KB instead of the whole font. */
@@ -258,7 +278,11 @@ window.VG = window.VG || {};
   };
 
   /** Lets the user pick a font that's installed on their computer. */
-  const openLocalFonts = async (onPick) => {
+  const openLocalFonts = async (apply) => {
+    const onPick = (name) => {
+      rememberFont(name);
+      apply(name);
+    };
     if (!window.queryLocalFonts)
       return askForName(
         "This browser can't show a list of your fonts. Chrome and Edge on a computer can. Here, type the font's name the way it shows in other apps.",
@@ -280,5 +304,5 @@ window.VG = window.VG || {};
     openDialog("Your fonts", ...fontList({ fonts, preview, onPick: pick }));
   };
 
-  Object.assign(VG, { loadFonts, missingFonts, openGoogleFonts, openLocalFonts });
+  Object.assign(VG, { loadFonts, missingFonts, localFonts, openGoogleFonts, openLocalFonts });
 })();
