@@ -181,6 +181,23 @@ window.VG = window.VG || {};
     };
   };
 
+  /** An empty spot on the page, with its cut lines. Spots are counted from the top left. */
+  const pageCell = (design, layout, index) => {
+    const x = layout.left + (index % layout.cols) * (layout.cellW + layout.gap);
+    const y = layout.top + Math.floor(index / layout.cols) * (layout.cellH + layout.gap);
+    return h("div", {
+      class: `cell cut-${design.page.cut}`,
+      style: {
+        left: `calc(var(--page-u) * ${x})`,
+        top: `calc(var(--page-u) * ${y})`,
+        width: `calc(var(--page-u) * ${layout.cellW})`,
+        height: `calc(var(--page-u) * ${layout.cellH})`,
+        "--u": `calc(var(--page-u) * ${layout.scale})`,
+        "--cut-color": design.page.cutColor,
+      },
+    });
+  };
+
   /** Builds the printable pages for a list of codes. */
   const renderPages = (design, codes, duration) => {
     const layout = pageLayout(design);
@@ -189,19 +206,7 @@ window.VG = window.VG || {};
     for (let first = 0; first < codes.length; first += layout.perPage) {
       const sheet = h("div", { class: "sheet", style: { "--sheet-w": layout.pageW, "--sheet-h": layout.pageH } });
       codes.slice(first, first + layout.perPage).forEach((code, i) => {
-        const x = layout.left + (i % layout.cols) * (layout.cellW + layout.gap);
-        const y = layout.top + Math.floor(i / layout.cols) * (layout.cellH + layout.gap);
-        const cell = h("div", {
-          class: `cell cut-${design.page.cut}`,
-          style: {
-            left: `calc(var(--page-u) * ${x})`,
-            top: `calc(var(--page-u) * ${y})`,
-            width: `calc(var(--page-u) * ${layout.cellW})`,
-            height: `calc(var(--page-u) * ${layout.cellH})`,
-            "--u": `calc(var(--page-u) * ${layout.scale})`,
-            "--cut-color": design.page.cutColor,
-          },
-        });
+        const cell = pageCell(design, layout, i);
         cell.append(renderVoucher(design, { code, duration, number: String(first + i + 1) }));
         sheet.append(cell);
       });
@@ -220,5 +225,5 @@ window.VG = window.VG || {};
     return Promise.allSettled([...wanted].map((font) => document.fonts.load(font, "Aa0₱")));
   };
 
-  Object.assign(VG, { renderVoucher, renderPages, pageLayout, loadFonts, qrContent });
+  Object.assign(VG, { renderVoucher, renderPages, pageCell, pageLayout, loadFonts, qrContent });
 })();

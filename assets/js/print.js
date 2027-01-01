@@ -66,7 +66,7 @@ window.VG = window.VG || {};
     const real = codes();
     const layout = VG.pageLayout(store.design);
     const sample = !real.length;
-    const shown = sample ? Array.from({ length: layout.perPage }, () => "482915") : real;
+    const shown = sample ? ["482915"] : real;
     const width = Math.min(preview.clientWidth - 48, 760);
     preview.style.setProperty("--page-u", `${Math.max(width / layout.pageW, 10)}px`);
     const pages = VG.renderPages(printable(), shown, store.durationText() || "1 Day");
@@ -79,12 +79,33 @@ window.VG = window.VG || {};
         ),
       );
     } else {
+      if (sample && layout.perPage > 1) pages[0].append(addCell(layout));
       preview.replaceChildren(...pages);
       preview.classList.toggle("sample", sample);
     }
     preview.scrollTop = scrollTop;
     drawSummary(layout, real.length);
   };
+  /** The empty spot with a plus, shown next to the sample voucher. It leads to the codes box. */
+  const addCell = (layout) => {
+    const cell = VG.pageCell(store.design, layout, 1);
+    const focusCodes = () => panel.querySelector(".codes").focus();
+    cell.append(
+      h(
+        "button",
+        {
+          type: "button",
+          class: "add-voucher",
+          title: "Add voucher codes",
+          "aria-label": "Add voucher codes",
+          onclick: focusCodes,
+        },
+        icon("add"),
+      ),
+    );
+    return cell;
+  };
+
   const drawPreviewSoon = debounce(drawPreview, 180);
 
   const emptyState = (title, text) =>

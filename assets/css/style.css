@@ -248,6 +248,7 @@ ul {
 }
 
 .topbar-actions {
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -257,10 +258,21 @@ ul {
   margin-left: 8px;
 }
 
+/* These belong to the design, so they stay out of the way while printing. */
+[data-current="print"] .design-title,
+[data-current="print"] #undo,
+[data-current="print"] #redo {
+  display: none;
+}
+
 main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
   min-height: 0;
+}
+
+[data-current="print"] main {
+  grid-template-columns: 360px minmax(0, 1fr);
 }
 
 .view {
@@ -274,6 +286,11 @@ main {
   overflow-y: auto;
   border-left: 1px solid var(--line);
   scrollbar-width: thin;
+}
+
+#print-panel {
+  border-left: 0;
+  border-right: 1px solid var(--line);
 }
 
 [data-for] {
@@ -1058,8 +1075,22 @@ textarea.input {
   contain-intrinsic-size: calc(var(--page-u) * var(--sheet-w)) calc(var(--page-u) * var(--sheet-h));
 }
 
-#preview.sample .voucher {
-  opacity: 0.45;
+#preview.sample .cell {
+  opacity: 0.5;
+}
+
+.add-voucher {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: #6b6f76;
+}
+
+/* Paper is always white, so these colors don't follow the theme. */
+.add-voucher:hover {
+  color: #14171a;
+  background: #eff1f3;
 }
 
 .sheet {
@@ -1079,6 +1110,7 @@ textarea.input {
   content: "";
   position: absolute;
   inset: calc(var(--page-u) * -0.0035);
+  pointer-events: none;
   border: calc(var(--page-u) * 0.007) solid var(--cut-color);
 }
 
@@ -1235,6 +1267,8 @@ textarea.codes {
 /* ---------- Menu, message and help window ---------- */
 
 .menu {
+  display: grid;
+  gap: 4px;
   position: fixed;
   z-index: 20;
   min-width: 200px;
@@ -1466,6 +1500,10 @@ kbd {
     grid-template-columns: minmax(0, 1fr) 328px;
   }
 
+  [data-current="print"] main {
+    grid-template-columns: 328px minmax(0, 1fr);
+  }
+
   .tool span {
     display: none;
   }
@@ -1527,10 +1565,10 @@ kbd {
     border-top: 1px solid var(--line);
   }
 
-  [data-current="print"] .panel {
-    order: -1;
+  #print-panel {
     height: 58%;
     border-top: 0;
+    border-right: 0;
     border-bottom: 1px solid var(--line);
   }
 

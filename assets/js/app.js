@@ -94,7 +94,7 @@
           return { icon: current ? `${name}Filled` : name, label, current, run: () => store.setView(view) };
         }),
         { divider: true },
-        { icon: "theme", label: "Theme", run: () => VG.theme.open(button) },
+        { icon: "moon", label: "Appearance", run: () => VG.theme.open(button) },
         { icon: "help", label: "Help", run: VG.openHelp },
       ]);
     store.on("view", () => {
