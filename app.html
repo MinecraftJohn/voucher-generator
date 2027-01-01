@@ -87,11 +87,14 @@
             <span class="template-name"></span>
             <span data-icon="chevron"></span>
           </button>
+          <button type="button" id="import-btn" class="btn" data-icon="open">Import</button>
+          <button type="button" id="create-btn" class="btn primary" data-icon="add">Create Template</button>
           <button type="button" id="main-action" class="btn primary">Print</button>
         </div>
       </header>
 
       <main>
+        <aside id="layers-panel" class="panel" data-for="design" aria-label="Layers"></aside>
         <div id="editor" class="view" data-for="design"></div>
         <aside id="design-panel" class="panel" data-for="design" aria-label="Design settings"></aside>
         <aside id="print-panel" class="panel" data-for="print" aria-label="Print settings"></aside>

@@ -6,11 +6,12 @@ All notable changes to this project will be documented in this file. Dates are d
 > December 25, 2026
 - Rebuilt the whole app with a new design, and light, dark and system themes.
 - Added a landing page. The app itself now lives at `app.html`.
-- The app opens on the Print page. The other pages, the appearance settings and the help are in the menu next to the logo.
+- The app opens on the Print page. The Library, the appearance settings and the help are in the menu next to the logo.
 - Added two ways to print. Bulk gives many codes the same duration. Custom gives each voucher its own code and duration, edited one at a time in the side panel.
-- Added a template button on the Print page. Switch templates without losing your codes, or create a new one.
+- Added a template button on the Print page. Switch templates without losing your codes, or go to the Library to create one.
 - Added accent colors. Pick one of eight, or any color you like.
 - Added a voucher editor. Move, resize, rotate and layer the code, duration, logo, images, text, shapes and QR codes.
+- Added a Layers panel that lists everything on the voucher, front to back.
 - Added custom voucher sizes in inches, more paper sizes, margins, gaps and cut line styles.
 - Every page now fits as many vouchers as it can at their exact size.
 - Added saved designs, two default templates (black and color), and design export and import.

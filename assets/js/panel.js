@@ -1,4 +1,4 @@
-/* The right side panel of the Design tab. It shows settings for whatever is selected. */
+/* The side panels of the Design page: layers on the left, settings for whatever is selected on the right. */
 window.VG = window.VG || {};
 
 (() => {
@@ -348,94 +348,18 @@ window.VG = window.VG || {};
 
   /* ---------- Settings for the voucher itself ---------- */
 
-  let scaleContent = false;
-  const setSize = (key, value) =>
-    store.update((design) => {
-      const old = { w: design.w, h: design.h };
-      design[key] = value;
-      if (!scaleContent) return;
-      const sx = design.w / old.w;
-      const sy = design.h / old.h;
-      for (const el of design.elements) {
-        const fixedShape = el.type === "qr" || el.type === "image";
-        const both = Math.min(sx, sy);
-        const w = el.w * (fixedShape ? both : sx);
-        const height = el.h * (fixedShape ? both : sy);
-        el.x = (el.x + el.w / 2) * sx - w / 2;
-        el.y = (el.y + el.h / 2) * sy - height / 2;
-        el.w = w;
-        el.h = height;
-      }
-    }, `size-${key}`);
-
-  const layerList = () => {
-    const list = h("ul", { class: "layers" });
-    track(() => {
-      if (list.contains(document.activeElement)) return;
-      list.replaceChildren(
-        ...[...store.design.elements]
-          .reverse()
-          .map((el) =>
-            h(
-              "li",
-              {},
-              h(
-                "button",
-                { type: "button", onclick: () => store.select(el.id) },
-                icon(TYPE_INFO[el.type].icon),
-                h("span", {}, VG.editor.label(el)),
-                el.locked && icon("lock"),
-              ),
-            ),
-          ),
-      );
-    });
-    return list;
-  };
-
   const voucherSettings = () => {
     const size = (key) => ({
       get: () => store.design[key],
-      set: (value) => setSize(key, value),
+      set: (value) => store.update((design) => (design[key] = value), `size-${key}`),
       min: LIMITS.minSize,
       max: LIMITS.maxSize,
       step: 0.05,
       unit: "in",
     });
-    const presets = [
-      ["1.6 × 1", 1.6, 1],
-      ["2 × 1.2", 2, 1.2],
-      ["2.5 × 1.5", 2.5, 1.5],
-      ["3.5 × 2", 3.5, 2],
-    ];
-    const scaleBox = h("input", { type: "checkbox" });
-    scaleBox.checked = scaleContent;
-    scaleBox.onchange = () => (scaleContent = scaleBox.checked);
     return [
       h("header", { class: "panel-head" }, h("h1", {}, "Voucher")),
-      section(
-        "Size",
-        row(numberField("Width", size("w")), numberField("Height", size("h"))),
-        h(
-          "div",
-          { class: "chips" },
-          presets.map(([label, w, height]) =>
-            h(
-              "button",
-              {
-                type: "button",
-                class: "chip",
-                onclick: () => {
-                  setSize("w", w);
-                  setSize("h", height);
-                },
-              },
-              label,
-            ),
-          ),
-        ),
-        h("label", { class: "check" }, scaleBox, "Stretch the layout when the size changes"),
-      ),
+      section("Size", row(numberField("Width", size("w")), numberField("Height", size("h")))),
       section(
         "Background",
         colorField("Color", {
@@ -443,13 +367,62 @@ window.VG = window.VG || {};
           set: (value) => store.update((design) => (design.bg = value), "bg"),
         }),
       ),
-      section(
-        "Layers",
-        layerList(),
-        !store.design.elements.length &&
-          h("p", { class: "hint" }, "Nothing here yet. Add something from the bar above the voucher."),
-      ),
     ];
+  };
+
+  /* ---------- Layers panel ---------- */
+
+  let layersRoot;
+  let layersShown = "";
+
+  /** Everything on the voucher, front to back. Click one to select it, Shift + click to select several. */
+  const drawLayers = () => {
+    if (!store.design || store.view !== "design") return;
+    const layers = [...store.design.elements].reverse().map((el) => ({
+      id: el.id,
+      icon: TYPE_INFO[el.type].icon,
+      label: VG.editor.label(el),
+      locked: el.locked,
+      selected: store.selection.includes(el.id),
+    }));
+    // This runs on every step of a drag, so only redraw when something in the list is different.
+    const state = JSON.stringify(layers);
+    if (state === layersShown) return;
+    layersShown = state;
+
+    const focused = layersRoot.contains(document.activeElement) && document.activeElement.dataset.id;
+    const pick = (event, { id, selected }) => {
+      if (!event.shiftKey) return store.select(id);
+      store.select(selected ? store.selection.filter((other) => other !== id) : [...store.selection, id]);
+    };
+    const buttons = layers.map((layer) =>
+      h(
+        "button",
+        {
+          type: "button",
+          "data-id": layer.id,
+          "aria-pressed": String(layer.selected),
+          onclick: (event) => pick(event, layer),
+        },
+        icon(layer.icon),
+        h("span", {}, layer.label),
+        layer.locked && icon("lock"),
+      ),
+    );
+    layersRoot.replaceChildren(
+      h("header", { class: "panel-head" }, h("h1", {}, "Layers")),
+      buttons.length
+        ? h(
+            "ul",
+            { class: "layers" },
+            buttons.map((button) => h("li", {}, button)),
+          )
+        : h("p", { class: "hint" }, "Nothing here yet. Add something from the bar above the voucher."),
+    );
+    const again = focused && buttons.find((button) => button.dataset.id === focused);
+    if (again) again.focus({ preventScroll: true });
+    const selected = buttons.find((button, i) => layers[i].selected);
+    if (selected) selected.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
 
   /* ---------- Putting it together ---------- */
@@ -476,13 +449,16 @@ window.VG = window.VG || {};
   /** What decides which fields are shown. Undo can change it without changing the selection. */
   const signature = () => {
     const parts = store.selected().map((el) => [el.id, el.locked, el.mode, el.security]);
-    return JSON.stringify([parts, store.design.elements.length === 0]);
+    return JSON.stringify(parts);
   };
 
   VG.panel = {
-    init(node) {
+    init(node, layersNode) {
       root = node;
+      layersRoot = layersNode;
       VG.markScrolled(root);
+      VG.markScrolled(layersRoot);
+      ["select", "view", "open", "change"].forEach((event) => store.on(event, drawLayers));
       store.on("select", () => {
         root.scrollTop = 0;
         render();

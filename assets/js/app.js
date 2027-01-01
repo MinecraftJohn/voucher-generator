@@ -48,14 +48,7 @@
     VG.menu(button, [
       { list },
       { divider: true },
-      {
-        icon: "add",
-        label: "Create template",
-        run: async () => {
-          await store.openDesign(VG.blank(), { isNew: true });
-          store.setView("design");
-        },
-      },
+      { icon: "library", label: "View templates", run: () => store.setView("library") },
     ]);
   };
 
@@ -102,7 +95,15 @@
       const printing = store.view === "print";
       main.replaceChildren(
         icon(printing ? "print" : "arrowRight"),
-        h("span", {}, !printing ? "Next: print" : count ? `Print ${plural(count, "voucher")}` : "Print"),
+        h(
+          "span",
+          {},
+          !printing
+            ? ["Next: Print", h("span", { class: "wide" }, " Vouchers")]
+            : count
+              ? `Print ${plural(count, "voucher")}`
+              : "Print",
+        ),
       );
       main.disabled = printing && Boolean(VG.printView.findProblem());
       main.title = (printing && VG.printView.findProblem()) || "";
@@ -116,9 +117,9 @@
 
   /* ---------- Navigation ---------- */
 
+  // The Design page isn't here. It opens when someone creates or picks a design.
   const PAGES = [
     { view: "library", label: "Library", icon: "library" },
-    { view: "design", label: "Design", icon: "design" },
     { view: "print", label: "Print", icon: "print" },
   ];
 
@@ -150,7 +151,7 @@
     initNavigation();
     initTopBar();
     VG.editor.init(byId("editor"));
-    VG.panel.init(byId("design-panel"));
+    VG.panel.init(byId("design-panel"), byId("layers-panel"));
     VG.printView.init(byId("print-panel"), byId("preview"), byId("print-root"));
     VG.library.init(byId("library"));
 

@@ -281,18 +281,22 @@ body:not([data-current="print"]) #template-btn {
   display: grid;
 }
 
-/* These belong to the design, so they only show on the Design page. */
+/* Each page only shows the buttons it needs. */
 [data-current="print"] .design-title,
 [data-current="print"] #undo,
 [data-current="print"] #redo,
 [data-current="library"] .design-title,
-[data-current="library"] .topbar-actions {
+[data-current="library"] #undo,
+[data-current="library"] #redo,
+[data-current="library"] #main-action,
+body:not([data-current="library"]) #import-btn,
+body:not([data-current="library"]) #create-btn {
   display: none;
 }
 
 main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: 264px minmax(0, 1fr) 360px;
   min-height: 0;
 }
 
@@ -400,24 +404,6 @@ main {
 
 .link.warn {
   color: var(--warn);
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.chip {
-  padding: 6px 12px;
-  font-size: 14px;
-  border-radius: 99px;
-  border: 1px solid var(--line);
-  line-height: 20px;
-}
-
-.chip:hover {
-  background: var(--soft);
 }
 
 /* ---------- Panel and fields ---------- */
@@ -664,24 +650,19 @@ textarea.input {
   justify-content: space-between;
 }
 
-.check {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 15px;
-}
-
-.check input {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--accent);
-  flex: none;
-}
-
 .layers {
   display: grid;
   gap: 4px;
-  margin: 0 -12px;
+  padding: 4px 12px 24px;
+}
+
+#layers-panel {
+  border-left: 0;
+  border-right: 1px solid var(--line);
+}
+
+#layers-panel .hint {
+  padding: 4px 24px;
 }
 
 .layers button {
@@ -696,6 +677,11 @@ textarea.input {
 
 .layers button:hover {
   background: var(--soft);
+}
+
+.layers button[aria-pressed="true"] {
+  font-weight: 600;
+  background: var(--soft-hover);
 }
 
 .layers span {
@@ -1295,20 +1281,6 @@ textarea.codes {
   padding: 48px max(48px, calc(50% - 560px));
 }
 
-.library-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.library-head > div {
-  flex: 1;
-}
-
-.library-head .btn:not(.primary) {
-  background: var(--soft-hover);
-}
-
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(256px, 1fr));
@@ -1637,7 +1609,7 @@ kbd {
 
 @media (max-width: 1140px) {
   main {
-    grid-template-columns: minmax(0, 1fr) 328px;
+    grid-template-columns: 208px minmax(0, 1fr) 328px;
   }
 
   [data-current="print"] main {
@@ -1645,6 +1617,13 @@ kbd {
   }
 
   .tool span {
+    display: none;
+  }
+}
+
+/* The zoom slider doesn't fit between the two side panels here. */
+@media (max-width: 1000px) {
+  .zoom-bar input[type="range"] {
     display: none;
   }
 }
@@ -1662,9 +1641,13 @@ kbd {
     padding: 0 12px;
   }
 
-  #menu-btn,
-  #main-action {
+  #menu-btn {
     margin: 0;
+  }
+
+  #main-action,
+  #create-btn {
+    margin-left: 6px;
   }
 
   .topbar-actions {
@@ -1710,6 +1693,42 @@ kbd {
     border-top: 1px solid var(--line);
   }
 
+  /* Layers turn into a row between the voucher and its settings. */
+  #layers-panel {
+    order: 1;
+    height: auto;
+    overflow: auto hidden;
+    border-right: 0;
+    scrollbar-width: none;
+  }
+
+  #design-panel {
+    order: 2;
+  }
+
+  #layers-panel .panel-head {
+    display: none;
+  }
+
+  #layers-panel .hint {
+    padding: 14px 20px;
+  }
+
+  .layers {
+    display: flex;
+    width: max-content;
+    padding: 6px 12px;
+  }
+
+  .layers button {
+    gap: 8px;
+    max-width: 180px;
+  }
+
+  .wide {
+    display: none;
+  }
+
   #print-panel {
     height: 58%;
     border-top: 0;
@@ -1731,11 +1750,6 @@ kbd {
   .zoom-bar {
     right: 8px;
     bottom: 8px;
-  }
-
-  /* Phones pinch or tap instead, and the voucher needs the room. */
-  .zoom-bar input[type="range"] {
-    display: none;
   }
 
   .zoom-bar .icon-btn,
@@ -1761,7 +1775,6 @@ kbd {
     font-size: 16px;
   }
 
-  #library,
   .mode-switch {
     padding: 4px 20px 0;
   }
@@ -1778,12 +1791,8 @@ kbd {
     padding: 16px;
   }
 
-  .library-head {
-    flex-wrap: wrap;
-  }
-
-  .library-head > div {
-    flex-basis: 100%;
+  #library {
+    padding: 24px 16px;
   }
 
   .cards {

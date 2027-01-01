@@ -145,15 +145,8 @@ window.VG = window.VG || {};
             { class: "hint" },
             designs.length
               ? `${plural(designs.length, "design")} saved in this browser. Export the ones you'd hate to lose.`
-              : "Nothing here yet. Start a new design, or open a template and make it yours.",
+              : "Nothing here yet. Create a template, or open one below and make it yours.",
           ),
-        ),
-        h("button", { type: "button", class: "btn", onclick: importDesign }, icon("open"), "Import"),
-        h(
-          "button",
-          { type: "button", class: "btn primary", onclick: () => open(VG.blank(), true) },
-          icon("add"),
-          "New design",
         ),
       ),
       h("ul", { class: "cards" }, designs.map(designCard)),
@@ -167,6 +160,8 @@ window.VG = window.VG || {};
     exportDesign,
     init(node) {
       root = node;
+      document.getElementById("import-btn").onclick = importDesign;
+      document.getElementById("create-btn").onclick = () => open(VG.blank(), true);
       store.on("view", render);
     },
   };
