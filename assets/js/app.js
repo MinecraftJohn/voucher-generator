@@ -41,7 +41,9 @@
       if (clean !== store.design.name) store.update((design) => (design.name = clean), "name");
       name.value = clean;
     };
-    name.onkeydown = (event) => event.key === "Enter" && name.blur();
+    name.onkeydown = (event) => {
+      if (event.key === "Enter") name.blur();
+    };
 
     // Leaving right after an edit could cut off the save, so finish it first.
     byId("home-link").onclick = async (event) => {

@@ -404,12 +404,19 @@ main {
 .panel-head {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   align-items: center;
   height: 76px;
   padding: 0 16px 0 24px;
   background: var(--bg);
+  transition: box-shadow 0.15s;
+}
+
+.scrolled > .panel-head {
+  box-shadow:
+    0 1px 0 var(--line),
+    0 6px 16px rgb(0 0 0 / 10%);
 }
 
 .panel-head h1 {

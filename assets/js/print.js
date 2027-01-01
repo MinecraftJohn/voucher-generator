@@ -415,6 +415,18 @@ window.VG = window.VG || {};
       notices,
       moreSettings(
         section(
+          "Cutting guide lines",
+          segmented("Cutting guide lines", {
+            ...page("cut", buildPanel),
+            options: [
+              { value: "none", label: "None" },
+              { value: "solid", label: "Solid" },
+              { value: "dashed", label: "Dashed" },
+            ],
+          }),
+          store.design.page.cut !== "none" && colorField("Line color", page("cutColor")),
+        ),
+        section(
           "Page",
           selectField("Paper", {
             ...page("paper", buildPanel),
@@ -437,18 +449,6 @@ window.VG = window.VG || {};
             numberField("Gap", { ...page("gap"), min: 0, max: 5, step: 0.05, unit: "in" }),
           ),
         ),
-        section(
-          "Cutting guide lines",
-          segmented("Cutting guide lines", {
-            ...page("cut", buildPanel),
-            options: [
-              { value: "none", label: "None" },
-              { value: "solid", label: "Solid" },
-              { value: "dashed", label: "Dashed" },
-            ],
-          }),
-          store.design.page.cut !== "none" && colorField("Line color", page("cutColor")),
-        ),
       ),
     ]);
   };
@@ -460,6 +460,7 @@ window.VG = window.VG || {};
     findProblem,
     init(panelNode, previewNode, printNode) {
       panel = panelNode;
+      VG.markScrolled(panel);
       preview = previewNode;
       printRoot = printNode;
       notices = h("div", { class: "notices", "aria-live": "polite" });

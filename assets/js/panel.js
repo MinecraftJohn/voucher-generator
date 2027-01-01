@@ -29,7 +29,10 @@ window.VG = window.VG || {};
       if (Number.isFinite(value) && (value < min || value > max)) set(clamp(value, min, max));
       show();
     };
-    input.onkeydown = (event) => event.key === "Enter" && input.blur();
+    // Braces matter here: returning false from a key handler blocks the key.
+    input.onkeydown = (event) => {
+      if (event.key === "Enter") input.blur();
+    };
     track(() => document.activeElement !== input && show());
     return labelled(label, h("span", { class: "input" }, input, unit && h("span", { class: "unit" }, unit)));
   };
@@ -129,6 +132,10 @@ window.VG = window.VG || {};
     syncs = outer;
     return () => own.forEach((sync) => sync());
   };
+
+  /** Marks a panel once it's scrolled, so its header gets a line and shadow. */
+  VG.markScrolled = (root) =>
+    root.addEventListener("scroll", () => root.classList.toggle("scrolled", root.scrollTop > 0), { passive: true });
 
   /* ---------- Settings for the selected element ---------- */
 
@@ -475,6 +482,7 @@ window.VG = window.VG || {};
   VG.panel = {
     init(node) {
       root = node;
+      VG.markScrolled(root);
       store.on("select", () => {
         root.scrollTop = 0;
         render();
