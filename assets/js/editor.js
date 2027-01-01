@@ -475,7 +475,7 @@ window.VG = window.VG || {};
       .selected()
       .filter((el) => !el.locked)
       .map((el) => el.id);
-    if (!ids.length) return;
+    if (!ids.length) return store.selection.length && VG.toast("It's locked. Unlock it first to delete it.");
     store.update((design) => (design.elements = design.elements.filter((el) => !ids.includes(el.id))));
     store.select(store.selection.filter((id) => !ids.includes(id)));
   };
@@ -758,7 +758,7 @@ window.VG = window.VG || {};
     draw,
     finishTextEdit,
     label: (el) =>
-      el.type === "text" ? el.text.split("\n")[0].slice(0, 40) || "Empty text" : TYPE_INFO[el.type].label,
+      el.name || (el.type === "text" ? el.text.split("\n")[0].slice(0, 40) || "Empty text" : TYPE_INFO[el.type].label),
   });
   VG.editor = editor;
 })();

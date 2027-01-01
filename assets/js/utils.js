@@ -75,11 +75,14 @@ window.VG = window.VG || {};
   };
 
   let closeOpenPopup = null;
-  /** Shows a box next to a button. It closes with Escape, a click outside, or a second click on the button. */
-  const popup = (anchor, box, onKeyInside) => {
+  /**
+   * Shows a box next to a button. It closes with Escape, a click outside, or a second click on the button.
+   * With "at" ({ x, y }) it opens at the mouse instead, like a right-click menu.
+   */
+  const popup = (anchor, box, onKeyInside, at) => {
     const wasOpenHere = closeOpenPopup && closeOpenPopup.anchor === anchor;
     if (closeOpenPopup) closeOpenPopup();
-    if (wasOpenHere) return null;
+    if (wasOpenHere && !at) return null;
 
     const close = (returnFocus) => {
       box.remove();
@@ -90,7 +93,7 @@ window.VG = window.VG || {};
       if (returnFocus === true) anchor.focus();
     };
     const onOutside = (event) => {
-      if (!box.contains(event.target) && !anchor.contains(event.target)) close();
+      if (!box.contains(event.target) && (at || !anchor.contains(event.target))) close();
     };
     const onKey = (event) => {
       if (event.key === "Escape") close(true);
@@ -100,7 +103,7 @@ window.VG = window.VG || {};
     };
 
     document.body.append(box);
-    const rect = anchor.getBoundingClientRect();
+    const rect = at ? { left: at.x, top: at.y, bottom: at.y } : anchor.getBoundingClientRect();
     const spaceBelow = innerHeight - rect.bottom;
     box.style.left = `${clamp(rect.left, 8, innerWidth - box.offsetWidth - 8)}px`;
     box.style.top =
@@ -116,7 +119,7 @@ window.VG = window.VG || {};
 
   /** Opens a small menu next to a button. Items: { icon, label, hint, current, danger, run },
    * { divider }, or { list } for items that scroll when there are many. */
-  const menu = (anchor, items) => {
+  const menu = (anchor, items, at) => {
     const box = h("div", { class: "menu", role: "menu" });
     let close = null;
     const add = (parent, item) => {
@@ -160,7 +163,7 @@ window.VG = window.VG || {};
       }
       return true;
     };
-    close = popup(anchor, box, onKeyInside);
+    close = popup(anchor, box, onKeyInside, at);
   };
 
   /** Opens the file picker. Resolves with the chosen file, or never if it's cancelled. */

@@ -104,8 +104,7 @@ window.VG = window.VG || {};
 
     if (isText(el)) {
       const text = textOf(el, data);
-      const shown = el.caps ? text.toUpperCase() : text;
-      const size = el.type === "text" ? el.size : fittedSize(el, shown);
+      const size = el.type === "text" ? el.size : fittedSize(el, text);
       const css = {
         "font-family": fontStack(el.font),
         "font-size": points(size),
@@ -120,7 +119,7 @@ window.VG = window.VG || {};
         background: el.fill || "transparent",
       };
       for (const [name, value] of Object.entries(css)) box.style.setProperty(name, value);
-      box.append(h("span", {}, shown));
+      box.append(h("span", {}, text));
     } else if (el.type === "image") {
       const css = { "object-fit": el.fit, "border-radius": inches(el.radius) };
       box.append(h("img", { src: assetUrl(el.asset, assets), alt: "", draggable: "false", style: css }));

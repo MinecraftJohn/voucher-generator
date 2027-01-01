@@ -170,7 +170,6 @@ window.VG = window.VG || {};
           { icon: "bold", label: "Bold", ...bind(el.id, "bold") },
           { icon: "italic", label: "Italic", ...bind(el.id, "italic") },
           { icon: "underline", label: "Underline", ...bind(el.id, "underline") },
-          { icon: "caps", label: "All caps", ...bind(el.id, "caps") },
         ]),
         segmented("Text alignment", {
           ...bind(el.id, "align"),
@@ -325,26 +324,7 @@ window.VG = window.VG || {};
       ),
     );
 
-  const setLocked = (ids, locked) =>
-    store.update((design) => design.elements.forEach((el) => ids.includes(el.id) && (el.locked = locked)));
-
-  const selectionHeader = (title, selected) => {
-    const locked = selected.every((el) => el.locked);
-    const ids = selected.map((el) => el.id);
-    return h(
-      "header",
-      { class: "panel-head" },
-      h("h1", {}, title),
-      iconButton("forward", "Bring forward", () => VG.editor.reorder(1)),
-      iconButton("backward", "Send backward", () => VG.editor.reorder(-1)),
-      iconButton("duplicate", "Duplicate (Ctrl+D)", VG.editor.duplicate),
-      iconButton(locked ? "lock" : "unlock", locked ? "Unlock" : "Lock in place", () => {
-        setLocked(ids, !locked);
-        render();
-      }),
-      iconButton("delete", locked ? "Unlock it first to delete" : "Delete", VG.editor.removeSelected),
-    );
-  };
+  const panelHead = (title) => h("header", { class: "panel-head" }, h("h1", {}, title));
 
   /* ---------- Settings for the voucher itself ---------- */
 
@@ -374,10 +354,176 @@ window.VG = window.VG || {};
 
   let layersRoot;
   let layersShown = "";
+  let renaming = false;
+
+  const layerButton = (id) => layersRoot.querySelector(`.layer[data-id="${id}"]`);
+
+  const renameLayer = (id) => {
+    const el = store.design.elements.find((item) => item.id === id);
+    const button = layerButton(id);
+    if (!el || !button) return;
+    const before = VG.editor.label(el);
+    const input = h("input", {
+      type: "text",
+      class: "layer-name",
+      maxlength: 60,
+      value: before,
+      spellcheck: "false",
+      autocomplete: "off",
+      "aria-label": "Layer name",
+    });
+    renaming = true;
+    const finish = (save) => {
+      if (!renaming) return;
+      renaming = false;
+      const name = input.value.trim();
+      // An empty name goes back to the automatic one.
+      if (save && name !== before) {
+        store.update((design) => {
+          const target = design.elements.find((item) => item.id === id);
+          if (target) target.name = name;
+        });
+      }
+      layersShown = "";
+      drawLayers();
+    };
+    input.onblur = () => finish(true);
+    input.onkeydown = (event) => {
+      if (event.isComposing || (event.key !== "Enter" && event.key !== "Escape")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      finish(event.key === "Enter");
+      layerButton(id)?.focus();
+    };
+    button.replaceWith(h("span", { class: "layer" }, icon(TYPE_INFO[el.type].icon), input));
+    input.focus();
+    input.select();
+  };
+
+  const toggleLock = () => {
+    const ids = [...store.selection];
+    const locked = !store.selected().every((el) => el.locked);
+    store.update((design) => design.elements.forEach((el) => ids.includes(el.id) && (el.locked = locked)));
+  };
+
+  /** The options of a layer, from its "..." button or a right click. They apply to everything that's selected. */
+  const openLayerMenu = (id, at) => {
+    if (!store.selection.includes(id)) store.select(id);
+    const selected = store.selected();
+    const locked = selected.every((el) => el.locked);
+    const button = layerButton(id);
+    VG.menu(
+      at ? button : button.parentElement.querySelector(".layer-more"),
+      [
+        ...(selected.length === 1 ? [{ icon: "rename", label: "Rename", run: () => renameLayer(id) }] : []),
+        { icon: "duplicate", label: "Duplicate", hint: "Ctrl+D", run: VG.editor.duplicate },
+        { icon: locked ? "unlock" : "lock", label: locked ? "Unlock" : "Lock", run: toggleLock },
+        { divider: true },
+        { icon: "forward", label: "Bring forward", run: () => VG.editor.reorder(1) },
+        { icon: "backward", label: "Send backward", run: () => VG.editor.reorder(-1) },
+        { divider: true },
+        { icon: "delete", label: "Delete", hint: "Del", danger: true, run: VG.editor.removeSelected },
+      ],
+      at,
+    );
+  };
+
+  /** Lets the mouse drag layers to a new spot. Touch keeps scrolling the list and uses the menu instead. */
+  const startLayerDrag = (event, id) => {
+    if (event.button !== 0 || event.pointerType === "touch" || renaming) return;
+    const list = layersRoot.querySelector(".layers");
+    const start = { x: event.clientX, y: event.clientY };
+    const sideways = getComputedStyle(list).display === "flex"; // The phone layout is a row.
+    const moving = store.selection.includes(id) ? [...store.selection] : [id];
+    const rows = [...list.children];
+    let dragging = false;
+    let spot = null;
+
+    const move = (moveEvent) => {
+      if (!dragging) {
+        if (Math.hypot(moveEvent.clientX - start.x, moveEvent.clientY - start.y) < 5) return;
+        dragging = true;
+        list.setPointerCapture(event.pointerId);
+        list.classList.add("dragging");
+        rows.forEach((row) => row.classList.toggle("moving", moving.includes(row.firstChild.dataset.id)));
+      }
+      const view = layersRoot.getBoundingClientRect();
+      if (moveEvent.clientY > view.bottom - 32) layersRoot.scrollTop += 12;
+      else if (moveEvent.clientY < view.top + 108) layersRoot.scrollTop -= 12;
+      spot = rows.filter((row) => {
+        const box = row.getBoundingClientRect();
+        return sideways ? moveEvent.clientX > box.left + box.width / 2 : moveEvent.clientY > box.top + box.height / 2;
+      }).length;
+      rows.forEach((row, i) => {
+        row.classList.toggle("drop-before", i === spot);
+        row.classList.toggle("drop-after", i === rows.length - 1 && spot === rows.length);
+      });
+    };
+    const end = (endEvent) => {
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", end);
+      removeEventListener("pointercancel", end);
+      if (!dragging) return;
+      list.classList.remove("dragging");
+      rows.forEach((row) => row.classList.remove("moving", "drop-before", "drop-after"));
+      if (endEvent.type === "pointercancel") return;
+      // The list shows the front first, and the design keeps the front last.
+      const order = [...store.design.elements].reverse();
+      const isMoving = (el) => moving.includes(el.id);
+      const next = [
+        ...order.slice(0, spot).filter((el) => !isMoving(el)),
+        ...order.filter(isMoving),
+        ...order.slice(spot).filter((el) => !isMoving(el)),
+      ];
+      if (next.some((el, i) => el !== order[i])) store.update((design) => (design.elements = next.reverse()));
+      store.select(moving);
+    };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", end);
+    addEventListener("pointercancel", end);
+  };
+
+  const layerRow = (layer) => {
+    const { id } = layer;
+    const onClick = (event) => {
+      if (event.detail === 2) return renameLayer(id);
+      if (!event.shiftKey) return store.select(id);
+      store.select(layer.selected ? store.selection.filter((other) => other !== id) : [...store.selection, id]);
+    };
+    const more = iconButton("more", `Options for ${layer.label}`, () => openLayerMenu(id), "small layer-more");
+    more.setAttribute("aria-haspopup", "menu");
+    return h(
+      "li",
+      {
+        class: layer.selected ? "selected" : "",
+        oncontextmenu: (event) => {
+          if (renaming) return;
+          event.preventDefault();
+          openLayerMenu(id, { x: event.clientX, y: event.clientY });
+        },
+      },
+      h(
+        "button",
+        {
+          type: "button",
+          class: "layer",
+          "data-id": id,
+          "aria-pressed": String(layer.selected),
+          title: "Double click to rename, drag to reorder",
+          onclick: onClick,
+          onpointerdown: (event) => startLayerDrag(event, id),
+        },
+        icon(layer.icon),
+        h("span", {}, layer.label),
+        layer.locked && icon("lock"),
+      ),
+      more,
+    );
+  };
 
   /** Everything on the voucher, front to back. Click one to select it, Shift + click to select several. */
   const drawLayers = () => {
-    if (!store.design || store.view !== "design") return;
+    if (!store.design || store.view !== "design" || renaming) return;
     const layers = [...store.design.elements].reverse().map((el) => ({
       id: el.id,
       icon: TYPE_INFO[el.type].icon,
@@ -391,38 +537,14 @@ window.VG = window.VG || {};
     layersShown = state;
 
     const focused = layersRoot.contains(document.activeElement) && document.activeElement.dataset.id;
-    const pick = (event, { id, selected }) => {
-      if (!event.shiftKey) return store.select(id);
-      store.select(selected ? store.selection.filter((other) => other !== id) : [...store.selection, id]);
-    };
-    const buttons = layers.map((layer) =>
-      h(
-        "button",
-        {
-          type: "button",
-          "data-id": layer.id,
-          "aria-pressed": String(layer.selected),
-          onclick: (event) => pick(event, layer),
-        },
-        icon(layer.icon),
-        h("span", {}, layer.label),
-        layer.locked && icon("lock"),
-      ),
-    );
     layersRoot.replaceChildren(
-      h("header", { class: "panel-head" }, h("h1", {}, "Layers")),
-      buttons.length
-        ? h(
-            "ul",
-            { class: "layers" },
-            buttons.map((button) => h("li", {}, button)),
-          )
+      panelHead("Layers"),
+      layers.length
+        ? h("ul", { class: "layers" }, layers.map(layerRow))
         : h("p", { class: "hint" }, "Nothing here yet. Add something from the bar above the voucher."),
     );
-    const again = focused && buttons.find((button) => button.dataset.id === focused);
-    if (again) again.focus({ preventScroll: true });
-    const selected = buttons.find((button, i) => layers[i].selected);
-    if (selected) selected.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (focused) layerButton(focused)?.focus({ preventScroll: true });
+    layersRoot.querySelector(".selected")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
 
   /* ---------- Putting it together ---------- */
@@ -436,19 +558,18 @@ window.VG = window.VG || {};
     const selected = store.selected();
     refresh = VG.buildFields(root, () => {
       if (!selected.length) return voucherSettings();
-      if (selected.length > 1)
-        return [selectionHeader(`${selected.length} selected`, selected), section("Position", alignButtons())];
+      if (selected.length > 1) return [panelHead(`${selected.length} selected`), section("Position", alignButtons())];
       const [el] = selected;
       const settings = isText(el)
         ? textSettings(el)
         : { image: imageSettings, shape: shapeSettings, qr: qrSettings }[el.type](el);
-      return [selectionHeader(TYPE_INFO[el.type].label, selected), ...settings, positionSettings(el)];
+      return [panelHead(el.name || TYPE_INFO[el.type].label), ...settings, positionSettings(el)];
     });
     builtFor = signature();
   };
   /** What decides which fields are shown. Undo can change it without changing the selection. */
   const signature = () => {
-    const parts = store.selected().map((el) => [el.id, el.locked, el.mode, el.security]);
+    const parts = store.selected().map((el) => [el.id, el.name, el.mode, el.security]);
     return JSON.stringify(parts);
   };
 

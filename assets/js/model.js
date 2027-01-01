@@ -73,6 +73,7 @@ window.VG = window.VG || {};
     rot: [0, num(-360, 360)],
     opacity: [1, num(0, 1)],
     locked: [false, bool],
+    name: ["", str(60)], // What the user calls it in the Layers panel. Empty means a name based on the type.
   };
   const TEXT = {
     font: ["Gabarito", oneOf(...FONTS.map((font) => font.name))],
@@ -80,7 +81,6 @@ window.VG = window.VG || {};
     bold: [false, bool],
     italic: [false, bool],
     underline: [false, bool],
-    caps: [false, bool],
     color: ["#111111", color],
     align: ["left", oneOf("left", "center", "right")],
     spacing: [0, num(-5, 50)],
@@ -142,6 +142,10 @@ window.VG = window.VG || {};
   const SAFE_ASSET = /^data:image\/(png|jpeg|gif|webp|svg\+xml);base64,[a-z0-9+/=]+$/i;
 
   /** Turns anything (a saved design, an imported file) into a valid design. Unknown data is dropped. */
+  /** All caps used to be a font setting. Text that had it keeps its look, codes go back to how they were typed. */
+  const withoutCaps = (el) =>
+    el.caps === true && typeof el.text === "string" ? { ...el, text: el.text.toUpperCase() } : el;
+
   const normalize = (raw) => {
     const source = raw && typeof raw === "object" ? raw : {};
     const assets = {};
@@ -151,7 +155,7 @@ window.VG = window.VG || {};
     const elements = (Array.isArray(source.elements) ? source.elements : [])
       .slice(0, 200)
       .filter((el) => el && Object.hasOwn(FIELDS, el.type))
-      .map((el) => makeElement(el.type, el))
+      .map((el) => makeElement(el.type, withoutCaps(el)))
       .filter((el) => el.type !== "image" || BUILTIN_IMAGES[el.asset] || assets[el.asset]);
     const page = clean(PAGE, source.page);
     return {
