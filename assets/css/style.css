@@ -281,10 +281,12 @@ body:not([data-current="print"]) #template-btn {
   display: grid;
 }
 
-/* These belong to the design, so they stay out of the way while printing. */
+/* These belong to the design, so they only show on the Design page. */
 [data-current="print"] .design-title,
 [data-current="print"] #undo,
-[data-current="print"] #redo {
+[data-current="print"] #redo,
+[data-current="library"] .design-title,
+[data-current="library"] .topbar-actions {
   display: none;
 }
 

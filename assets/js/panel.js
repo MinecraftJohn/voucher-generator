@@ -476,7 +476,7 @@ window.VG = window.VG || {};
   /** What decides which fields are shown. Undo can change it without changing the selection. */
   const signature = () => {
     const parts = store.selected().map((el) => [el.id, el.locked, el.mode, el.security]);
-    return JSON.stringify([store.design.id, parts, store.design.elements.length === 0]);
+    return JSON.stringify([parts, store.design.elements.length === 0]);
   };
 
   VG.panel = {

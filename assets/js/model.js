@@ -167,38 +167,53 @@ window.VG = window.VG || {};
     };
   };
 
-  /* Starter templates. "Default" has the size and layout of the voucher from version 1, 60 per long page. */
+  /* Built-in templates. They have the size and layout of the voucher from version 1, 60 per long page. */
+  const defaultTemplate = (id, name, logo) => ({
+    id,
+    name,
+    w: 1.6,
+    h: 1,
+    elements: [
+      { type: "image", asset: logo, x: 0.11, y: 0.21, w: 0.83, h: 0.19 },
+      {
+        type: "duration",
+        x: 1.04,
+        y: 0.04,
+        w: 0.52,
+        h: 0.2,
+        size: 8,
+        bold: true,
+        align: "center",
+        color: "#ffffff",
+        fill: "#111111",
+        radius: 0.04,
+        pad: 0.04,
+      },
+      { type: "code", x: 0.11, y: 0.5, w: 1.38, h: 0.25, size: 14, bold: true },
+      { type: "text", text: "Voucher Code", x: 0.115, y: 0.75, w: 1, h: 0.1, size: 5 },
+    ],
+  });
   const TEMPLATES = [
-    {
-      name: "Default",
-      w: 1.6,
-      h: 1,
-      elements: [
-        { type: "image", asset: "builtin:logo", x: 0.11, y: 0.21, w: 0.83, h: 0.19 },
-        {
-          type: "duration",
-          x: 1.04,
-          y: 0.04,
-          w: 0.52,
-          h: 0.2,
-          size: 8,
-          bold: true,
-          align: "center",
-          color: "#ffffff",
-          fill: "#111111",
-          radius: 0.04,
-          pad: 0.04,
-        },
-        { type: "code", x: 0.11, y: 0.5, w: 1.38, h: 0.25, size: 14, bold: true },
-        { type: "text", text: "Voucher Code", x: 0.115, y: 0.75, w: 1, h: 0.1, size: 5 },
-      ],
-    },
+    defaultTemplate("template-black", "Default Template (Black)", "builtin:logo-black"),
+    defaultTemplate("template-color", "Default Template (Color)", "builtin:logo"),
   ];
+  const DEFAULT_TEMPLATE = "template-color";
 
-  const fromTemplate = (index) => {
-    const template = TEMPLATES[index];
-    return normalize({ ...template, id: uid(), updated: Date.now() });
+  const isTemplate = (design) => TEMPLATES.some((template) => template.id === design.id);
+  /** A built-in template, with the page settings (paper, margins, cut lines) that were last used with it. */
+  const fromTemplate = (id = DEFAULT_TEMPLATE) => {
+    const template = TEMPLATES.find((item) => item.id === id);
+    let page = {};
+    try {
+      page = JSON.parse(VG.storage.local.get(`page-${id}`)) || {};
+    } catch {
+      /* Use the standard page settings. */
+    }
+    return normalize({ ...template, page });
   };
+  /** Everything that makes up the look of a voucher, to tell if two designs are the same. */
+  const look = ({ w, h, bg, elements }) => JSON.stringify([w, h, bg, elements.map((el) => ({ ...el, id: undefined }))]);
+
   const blank = () =>
     normalize({
       name: "Untitled design",
@@ -218,7 +233,9 @@ window.VG = window.VG || {};
     isText,
     makeElement,
     normalize,
+    isTemplate,
     fromTemplate,
+    look,
     blank,
   });
 })();

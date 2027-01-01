@@ -62,7 +62,7 @@ window.VG = window.VG || {};
     if (store.design.id === design.id) {
       store.saveState = "saved";
       if (rest.length) await store.openDesign(rest[0]);
-      else await store.openDesign(VG.fromTemplate(0), { isNew: true });
+      else await store.openDesign(VG.fromTemplate());
     }
     render();
     VG.toast(`Deleted "${design.name}".`, {
@@ -104,18 +104,18 @@ window.VG = window.VG || {};
     );
   };
 
-  const templateCard = (template, index) => {
-    const design = VG.fromTemplate(index);
+  const templateCard = ({ id }) => {
+    const design = VG.fromTemplate(id);
     return h(
       "li",
-      { class: "card" },
+      { class: `card ${design.id === store.design.id ? "current" : ""}` },
       h(
         "button",
         {
           type: "button",
           class: "card-open",
-          "aria-label": `Start from ${design.name}`,
-          onclick: () => open(VG.fromTemplate(index), true),
+          "aria-label": `Open ${design.name}`,
+          onclick: () => open(VG.fromTemplate(id)),
         },
         thumbnail(design),
       ),
@@ -143,7 +143,9 @@ window.VG = window.VG || {};
           h(
             "p",
             { class: "hint" },
-            `${plural(designs.length, "design")} saved in this browser. Export the ones you'd hate to lose.`,
+            designs.length
+              ? `${plural(designs.length, "design")} saved in this browser. Export the ones you'd hate to lose.`
+              : "Nothing here yet. Start a new design, or open a template and make it yours.",
           ),
         ),
         h("button", { type: "button", class: "btn", onclick: importDesign }, icon("open"), "Import"),
@@ -155,10 +157,10 @@ window.VG = window.VG || {};
         ),
       ),
       h("ul", { class: "cards" }, designs.map(designCard)),
-      h("h1", {}, "Template"),
+      h("h1", {}, "Templates"),
       h("ul", { class: "cards" }, VG.TEMPLATES.map(templateCard)),
     );
-    await Promise.all([...designs, ...VG.TEMPLATES.map((_, i) => VG.fromTemplate(i))].map(VG.loadFonts));
+    await Promise.all([...designs, ...VG.TEMPLATES.map(({ id }) => VG.fromTemplate(id))].map(VG.loadFonts));
   };
 
   VG.library = {

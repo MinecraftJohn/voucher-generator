@@ -30,26 +30,23 @@
 
   /* ---------- Template picker ---------- */
 
-  /** Lists the saved designs, plus the Default one if it was deleted or renamed. */
+  /** Lists the built-in templates first, then the user's own designs by name. */
   const openTemplates = async (button) => {
     await store.saveNow();
     const designs = await storage.all().catch(() => []);
-    const starters = VG.TEMPLATES.map((_, i) => VG.fromTemplate(i)).filter(
-      (starter) => !designs.some((design) => design.name === starter.name),
-    );
-    const item = (design, isNew) => {
+    designs.sort((a, b) => a.name.localeCompare(b.name));
+    const list = [...VG.TEMPLATES.map(({ id }) => VG.fromTemplate(id)), ...designs].map((design) => {
       const current = design.id === store.design.id;
       return {
         icon: current ? "ticketFilled" : "ticket",
         label: design.name,
         hint: `${VG.round(design.w, 2)} × ${VG.round(design.h, 2)} in`,
         current,
-        run: () => current || store.openDesign(design, { isNew }),
+        run: () => current || store.openDesign(design),
       };
-    };
-    const list = [...designs.map((design) => item(design, false)), ...starters.map((design) => item(design, true))];
+    });
     VG.menu(button, [
-      { list: list.sort((a, b) => a.label.localeCompare(b.label)) },
+      { list },
       { divider: true },
       {
         icon: "add",
@@ -120,9 +117,9 @@
   /* ---------- Navigation ---------- */
 
   const PAGES = [
-    { view: "print", label: "Print", icon: "print" },
-    { view: "design", label: "Design", icon: "design" },
     { view: "library", label: "Library", icon: "library" },
+    { view: "design", label: "Design", icon: "design" },
+    { view: "print", label: "Print", icon: "print" },
   ];
 
   const initNavigation = () => {
@@ -159,9 +156,15 @@
 
     const canSave = await storage.open();
     if (!canSave) VG.toast("This browser is blocking storage, so designs won't be saved. Export them to keep them.");
-    const designs = await storage.all().catch(() => []);
-    const last = designs.find((design) => design.id === storage.local.get("last-design")) || designs[0];
-    await store.openDesign(last || VG.fromTemplate(0), { isNew: !last });
+    const designs = await storage
+      .all()
+      .then(store.removeOldDefault)
+      .catch(() => []);
+    const lastId = storage.local.get("last-design");
+    const last = VG.isTemplate({ id: lastId })
+      ? VG.fromTemplate(lastId)
+      : designs.find((design) => design.id === lastId) || designs[0];
+    await store.openDesign(last || VG.fromTemplate());
     store.setView("print");
 
     addEventListener("pagehide", store.saveNow);

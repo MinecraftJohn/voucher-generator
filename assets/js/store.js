@@ -65,7 +65,31 @@ window.VG = window.VG || {};
   const saveSoon = debounce(saveNow, 400);
   store.saveNow = saveNow;
 
+  /** Saves the page settings of a built-in template. They don't count as an edit of the template itself. */
+  const saveTemplatePage = ({ id, page }) => storage.local.set(`page-${id}`, JSON.stringify(page));
+
+  /** Built-in templates never change. The first edit turns the open one into the user's own copy. */
+  const copyTemplate = (template) => {
+    const { design } = store;
+    const own = { id: uid(), name: template.name.replace("Default", "My") };
+    design.id = own.id;
+    if (design.name === template.name) design.name = own.name;
+    // Undo should go back within the copy, not to the template.
+    store.undoStack = store.undoStack.map((step) => JSON.stringify({ ...JSON.parse(step), ...own }));
+    store.redoStack = [];
+    storage.local.set("last-design", own.id);
+    VG.toast("Saved as your own copy, so the template stays the same.");
+  };
+
   const changed = () => {
+    if (VG.isTemplate(store.design)) {
+      const template = VG.fromTemplate(store.design.id);
+      if (store.design.name === template.name && VG.look(store.design) === VG.look(template)) {
+        saveTemplatePage(store.design);
+        return store.emit("change");
+      }
+      copyTemplate(template);
+    }
     store.design.updated = Date.now();
     saveNumber++;
     setSaveState("saving");
@@ -133,7 +157,7 @@ window.VG = window.VG || {};
     lastKey = null;
     storage.local.set("last-design", design.id);
     store.saveState = "saved";
-    if (isNew) {
+    if (isNew && !VG.isTemplate(design)) {
       setSaveState("saving");
       await saveNow();
     }
@@ -141,6 +165,21 @@ window.VG = window.VG || {};
     store.emit("change");
     store.emit("select");
     store.emit("save");
+  };
+
+  /**
+   * Before there were two built-in templates, the "Default" one was saved as a regular design.
+   * Removes that copy if it was never edited, and keeps its page settings. Edited ones stay.
+   */
+  store.removeOldDefault = async (designs) => {
+    const template = VG.fromTemplate();
+    const unedited = designs.filter((design) => design.name === "Default" && VG.look(design) === VG.look(template));
+    for (const design of unedited) {
+      await storage.remove(design.id);
+      if (storage.local.get("last-design") === design.id) storage.local.set("last-design", template.id);
+    }
+    if (unedited.length) saveTemplatePage({ id: template.id, page: unedited[0].page });
+    return designs.filter((design) => !unedited.includes(design));
   };
 
   store.setView = (view) => {

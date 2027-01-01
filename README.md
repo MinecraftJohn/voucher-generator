@@ -40,13 +40,13 @@ There's nothing to install or build. Download the project and open `index.html`,
 | --- | --- |
 | `index.html`, `assets/css/landing.css`, `assets/js/landing.js` | The landing page |
 | `app.html`, `assets/css/style.css` | The app, plus the colors and basics both pages share |
-| `assets/js/model.js` | Defaults, fonts, paper sizes and the starter template |
+| `assets/js/model.js` | Defaults, fonts, paper sizes and the built-in templates |
 | `assets/js/store.js`, `storage.js` | The open design, undo and saving |
 | `assets/js/render.js` | Draws vouchers and pages, on screen and on paper |
 | `assets/js/editor.js`, `panel.js` | The canvas and its settings |
 | `assets/js/print.js`, `codes.js` | The print tab and reading voucher codes |
 | `assets/js/theme.js` | Light and dark themes and the accent color |
-| `assets/js/library.js` | Saved designs and the template |
+| `assets/js/library.js` | Saved designs and the templates |
 
 ### Related
 
