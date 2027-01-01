@@ -6,11 +6,6 @@
   const fillIcons = () =>
     document.querySelectorAll("[data-icon]").forEach((node) => {
       node.prepend(icon(node.dataset.icon));
-      if (VG.icons[`${node.dataset.icon}Filled`]) {
-        const filled = icon(`${node.dataset.icon}Filled`);
-        filled.classList.add("filled");
-        node.prepend(filled);
-      }
     });
 
   /* ---------- Help window ---------- */
@@ -18,7 +13,6 @@
   VG.openHelp = () => byId("help").showModal();
   const initHelp = () => {
     const dialog = byId("help");
-    byId("help-btn").onclick = VG.openHelp;
     byId("grabber").textContent = VG.grabberScript;
     byId("copy-grabber").onclick = async () => {
       try {
@@ -85,13 +79,27 @@
 
   /* ---------- Navigation ---------- */
 
+  const PAGES = [
+    { view: "print", label: "Print", icon: "print" },
+    { view: "design", label: "Design", icon: "design" },
+    { view: "library", label: "Library", icon: "library" },
+  ];
+
   const initNavigation = () => {
-    const buttons = document.querySelectorAll("[data-view]");
-    buttons.forEach((button) => (button.onclick = () => store.setView(button.dataset.view)));
+    const button = byId("menu-btn");
+    button.onclick = () =>
+      VG.menu(button, [
+        ...PAGES.map(({ view, label, icon: name }) => {
+          const current = view === store.view;
+          return { icon: current ? `${name}Filled` : name, label, current, run: () => store.setView(view) };
+        }),
+        { divider: true },
+        { icon: "theme", label: "Theme", run: () => VG.theme.open(button) },
+        { icon: "help", label: "Help", run: VG.openHelp },
+      ]);
     store.on("view", () => {
       VG.editor.finishTextEdit();
       document.body.dataset.current = store.view;
-      buttons.forEach((button) => button.toggleAttribute("aria-current", button.dataset.view === store.view));
     });
   };
 
@@ -108,7 +116,7 @@
 
   const start = async () => {
     fillIcons();
-    VG.theme.init(byId("theme-btn"));
+    VG.theme.init();
     initHelp();
     restoreJob();
     initNavigation();
@@ -123,7 +131,7 @@
     const designs = await storage.all().catch(() => []);
     const last = designs.find((design) => design.id === storage.local.get("last-design")) || designs[0];
     await store.openDesign(last || VG.fromTemplate(0), { isNew: !last });
-    store.setView("design");
+    store.setView("print");
 
     addEventListener("pagehide", store.saveNow);
     document.addEventListener("visibilitychange", () => document.hidden && store.saveNow());

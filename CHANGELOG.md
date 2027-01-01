@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file. Dates are d
 > December 25, 2026
 - Rebuilt the whole app with a new design, and light, dark and system themes.
 - Added a landing page. The app itself now lives at `app.html`.
+- The app opens on the Print page. The other pages, the theme and the help are in the menu next to the logo.
 - Added accent colors. Pick one of eight, or any color you like.
 - Added a voucher editor. Move, resize, rotate and layer the code, duration, logo, images, text, shapes and QR codes.
 - Added custom voucher sizes in inches, more paper sizes, margins, gaps and cut line styles.

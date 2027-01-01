@@ -114,16 +114,26 @@ window.VG = window.VG || {};
     return close;
   };
 
-  /** Opens a small menu next to a button. Items: { icon, label, danger, run } */
+  /** Opens a small menu next to a button. Items: { icon, label, current, danger, run } or { divider } */
   const menu = (anchor, items) => {
     const box = h("div", { class: "menu", role: "menu" });
     let close = null;
     for (const item of items) {
+      if (item.divider) {
+        box.append(h("hr"));
+        continue;
+      }
       const run = () => {
         close(true);
         item.run();
       };
-      const props = { type: "button", role: "menuitem", class: item.danger ? "danger" : "", onclick: run };
+      const props = {
+        type: "button",
+        role: "menuitem",
+        class: item.danger ? "danger" : "",
+        "aria-current": item.current ? "page" : null,
+        onclick: run,
+      };
       box.append(h("button", props, item.icon ? icon(item.icon) : null, h("span", {}, item.label)));
     }
     /** Arrow keys move through the menu. Returns true when the key was used. */

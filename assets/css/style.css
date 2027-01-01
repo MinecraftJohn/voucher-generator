@@ -188,12 +188,11 @@ ul {
 
 #app {
   display: grid;
-  grid-template: 80px minmax(0, 1fr) / 96px minmax(0, 1fr);
+  grid-template: 80px minmax(0, 1fr) / minmax(0, 1fr);
   height: 100dvh;
 }
 
 .topbar {
-  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: 24px;
@@ -205,6 +204,11 @@ ul {
   display: block;
   height: 38px;
   width: auto;
+}
+
+/* The icon has empty space around it, so pull the button closer to its neighbors. */
+#menu-btn {
+  margin: 0 -12px;
 }
 
 .design-title {
@@ -251,55 +255,6 @@ ul {
 
 #main-action {
   margin-left: 8px;
-}
-
-.rail {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 20px 12px;
-  border-right: 1px solid var(--line);
-}
-
-.rail button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 10px 0 8px;
-  font-size: 13px;
-  border-radius: 16px;
-  color: var(--muted);
-  line-height: 18px;
-}
-
-.rail button:hover {
-  background: var(--soft);
-  color: var(--text);
-}
-
-.rail .icon {
-  width: 24px;
-  height: 24px;
-}
-
-.rail .filled,
-.rail [aria-current] .icon {
-  display: none;
-}
-
-.rail [aria-current],
-.rail [aria-current]:hover {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.rail [aria-current] .filled {
-  display: block;
-}
-
-.rail-space {
-  flex: 1;
 }
 
 main {
@@ -1107,16 +1062,6 @@ textarea.input {
   opacity: 0.45;
 }
 
-.preview-note {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 24px;
-  font-size: 15px;
-  color: var(--muted);
-}
-
 .sheet {
   position: relative;
   overflow: hidden;
@@ -1320,6 +1265,17 @@ textarea.codes {
   flex: 1;
 }
 
+.menu [aria-current] {
+  font-weight: 600;
+  background: var(--soft);
+}
+
+.menu hr {
+  margin: 8px 4px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
 .menu .danger {
   color: var(--danger);
 }
@@ -1505,7 +1461,7 @@ kbd {
 
 /* ---------- Smaller laptops ---------- */
 
-@media (max-width: 1240px) {
+@media (max-width: 1140px) {
   main {
     grid-template-columns: minmax(0, 1fr) 328px;
   }
@@ -1519,12 +1475,31 @@ kbd {
 
 @media (max-width: 860px) {
   #app {
-    grid-template: 64px minmax(0, 1fr) auto / minmax(0, 1fr);
+    grid-template: 64px minmax(0, 1fr) / minmax(0, 1fr);
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   .topbar {
     gap: 8px;
     padding: 0 12px;
+  }
+
+  #menu-btn,
+  #main-action {
+    margin: 0;
+  }
+
+  .topbar-actions {
+    gap: 2px;
+  }
+
+  #main-action {
+    padding: 0 16px;
+  }
+
+  #main-action .icon,
+  .board-size {
+    display: none;
   }
 
   .logo,
@@ -1534,22 +1509,6 @@ kbd {
 
   #design-name {
     width: 100%;
-  }
-
-  .rail {
-    order: 3;
-    flex-direction: row;
-    padding: 4px 8px max(4px, env(safe-area-inset-bottom));
-    border-right: 0;
-    border-top: 1px solid var(--line);
-  }
-
-  .rail button {
-    flex: 1;
-  }
-
-  .rail-space {
-    display: none;
   }
 
   main {

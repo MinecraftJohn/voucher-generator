@@ -79,12 +79,7 @@ window.VG = window.VG || {};
         ),
       );
     } else {
-      preview.replaceChildren(
-        ...(sample
-          ? [h("p", { class: "preview-note" }, icon("info"), "Sample codes. Paste yours and they'll show up here.")]
-          : []),
-        ...pages,
-      );
+      preview.replaceChildren(...pages);
       preview.classList.toggle("sample", sample);
     }
     preview.scrollTop = scrollTop;

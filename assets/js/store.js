@@ -10,7 +10,7 @@ window.VG = window.VG || {};
     design: null,
     assets: {}, // Every image used since the design was opened, so undo can bring one back.
     selection: [],
-    view: "design",
+    view: "print",
     job: { codes: "", amount: 1, unit: "Day", custom: "" },
     undoStack: [],
     redoStack: [],

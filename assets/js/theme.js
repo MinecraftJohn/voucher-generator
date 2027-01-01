@@ -161,10 +161,10 @@ window.VG = window.VG || {};
   };
 
   VG.theme = {
-    init(button) {
+    init() {
       applyTheme(currentTheme());
       restoreAccent();
-      button.onclick = () => openPopup(button);
     },
+    open: openPopup,
   };
 })();
