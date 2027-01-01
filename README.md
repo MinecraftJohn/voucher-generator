@@ -1,26 +1,60 @@
 <div align="center">
-  <img src="https://i.imgur.com/AtYczBM.png" alt="Wi-Fi Connect Logo"/>
-  <h1>Voucher Design Generator</h1>
+  <img src="assets/svg/wifi-connect-logo.svg" alt="Wi-Fi Connect Logo" width="300"/>
+  <h1>Voucher Generator 2.0</h1>
 </div>
 
 ### What is this?
 
-This project allows me to print vouchers with a customized design from any device (mobile/desktop) without using any app. I created this project because I was frustrated with the Microsoft Word app, which required a subscription and was not compatible with third-party apps. The app also ruined the design of my vouchers when I opened them with other apps. Moreover, creating vouchers on mobile was very time-consuming, especially when I was in school and needed to print one quickly.
+Design your own Wi-Fi vouchers and print them in seconds, right in your browser. Put the code, the duration, your logo and anything else wherever you want, paste your codes, and print.
 
-Another challenge I faced was copying the voucher codes from Omada Controller to my custom design vouchers. To solve this problem, I wrote a script that scrapes the codes from Omada Controller and makes my copying process much faster.
+It works with Omada Controller and with any other router that gives you voucher codes. There's no account and no server. Your designs and codes stay in your browser.
 
-<kbd><img src="https://i.imgur.com/EXRvpCv.png" alt="Voucher Generator UI Preview"></kbd>
+**[Open Voucher Generator](https://minecraftjohn.github.io/voucher-generator/)**
+
+<img src="assets/img/readme/editor-dark.png" alt="The voucher editor in dark mode">
 
 ### Features
 
-- Generate printable vouchers in seconds.
-- Customize your voucher settings/preference.
-- With script that scrapes the codes from Omada Controller and makes copying process much faster.
-- Using the look and feel of [Microsoft's Windows UI Controls](https://www.figma.com/community/file/1159947337437047524) which conform to the Fluent Design System.
-- Responsive enough for mobile and large screen sizes.
+- **Free placement.** Drag, resize, rotate and layer everything on the voucher, with snapping to keep it tidy. Scroll to zoom in on the details.
+- **Your branding.** Add your logo, images, text, shapes and QR codes, with your own fonts and colors.
+- **Any size.** Set the voucher size in inches. Print on long, short, legal, A4, A5 or custom paper.
+- **As many as you want.** Fit as many as possible at the exact size, or choose the columns and rows.
+- **Easy codes.** Paste them, or import a CSV, TXT or Excel (.xlsx) file. Blank lines are skipped and duplicates are flagged.
+- **Saved designs.** Keep as many as you like in your browser, and export them to a file to back up or share.
+- **Light, dark and system themes,** plus an accent color you can change. Works on phones too.
 
-Note: You can't use the script to scrape the voucher codes on mobile because mobile browsers don't have devtool. If you are looking for the old way (Word and Excel) then click here to [learn more](https://github.com/MinecraftJohn/voucher-generator/blob/main/assets/voucher-layout-history/How%20to%20use%20advance%20voucher%20layout.md).
+<img src="assets/img/readme/print-dark.png" alt="The print tab with a page of vouchers">
+
+### Good to know
+
+- Clearing your browser data also deletes your saved designs. Export the ones you want to keep.
+- If you add a QR code with your Wi-Fi password, the exported file contains that password.
+- When printing, keep the scale at 100% so vouchers come out at their real size.
+
+### Running it yourself
+
+There's nothing to install or build. Download the project and open `index.html`.
+
+| File | What it does |
+| --- | --- |
+| `assets/js/model.js` | Defaults, fonts, paper sizes and the starter template |
+| `assets/js/store.js`, `storage.js` | The open design, undo and saving |
+| `assets/js/render.js` | Draws vouchers and pages, on screen and on paper |
+| `assets/js/editor.js`, `panel.js` | The canvas and its settings |
+| `assets/js/print.js`, `codes.js` | The print tab and reading voucher codes |
+| `assets/js/theme.js` | Light and dark themes and the accent color |
+| `assets/js/library.js` | Saved designs and the template |
+
+### Related
+
+Want to print straight from Omada Controller? Try the [Wi-Fi Connect Print browser extension](https://github.com/MinecraftJohn/wifi-connect-print). If you're looking for the old Word and Excel way, it's [still here](assets/voucher-layout-history/How%20to%20use%20advance%20voucher%20layout.md).
+
+### Credits
+
+- [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) by Microsoft (MIT)
+- [Gabarito](https://fonts.google.com/specimen/Gabarito) and the other bundled fonts from Google Fonts (licenses in `assets/fonts/LICENSES.txt`)
+- [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT)
 
 ### Changelog
 
-Go to [CHANGELOG.md](https://github.com/MinecraftJohn/voucher-generator/blob/main/CHANGELOG.md) to see previous changes or [dev-CHANGELOG.md](https://github.com/MinecraftJohn/voucher-generator/blob/development/dev-CHANGELOG.md) for notable development changes.
+See [CHANGELOG.md](CHANGELOG.md) for releases and [dev-CHANGELOG.md](dev-CHANGELOG.md) for older development notes.

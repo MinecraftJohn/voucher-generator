@@ -1,169 +1,127 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-theme="system">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#F1F3F9" />
-    <title>Wi-Fi Connect - Voucher Generator</title>
-    <link rel="shortcut icon" href="assets/img/favicon.png" type="image/x-icon" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Design your own Wi-Fi vouchers and print them in seconds. Add your logo, place the code anywhere, and pick how many fit on a page."
+    />
+    <title>Voucher Generator by Wi-Fi Connect</title>
+    <link rel="icon" href="assets/img/favicon.png" type="image/png" />
+    <link rel="stylesheet" href="assets/css/fonts.css" />
     <link rel="stylesheet" href="assets/css/style.css" />
-    <script src="assets/js/script.js" defer></script>
+    <style id="page-style"></style>
+    <script>
+      // Runs before anything is drawn, so the right theme and accent show up right away.
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem("vg-theme") || "system";
+        const accent = JSON.parse(localStorage.getItem("vg-accent"));
+        for (const [name, value] of Object.entries(accent?.shades || {})) {
+          document.documentElement.style.setProperty(name, value);
+        }
+      } catch {}
+    </script>
+    <script src="assets/js/vendor/qrcode.js" defer></script>
+    <script src="assets/js/icons.js" defer></script>
+    <script src="assets/js/utils.js" defer></script>
+    <script src="assets/js/model.js" defer></script>
+    <script src="assets/js/storage.js" defer></script>
+    <script src="assets/js/theme.js" defer></script>
+    <script src="assets/js/store.js" defer></script>
+    <script src="assets/js/codes.js" defer></script>
+    <script src="assets/js/render.js" defer></script>
+    <script src="assets/js/editor.js" defer></script>
+    <script src="assets/js/panel.js" defer></script>
+    <script src="assets/js/print.js" defer></script>
+    <script src="assets/js/library.js" defer></script>
+    <script src="assets/js/app.js" defer></script>
   </head>
-  <body class="flex">
-    <aside class="relative flex">
-      <section class="relative heading-container">
-        <div>
-          <i class="icon">&#xe70e;</i>
-          <p>Scroll up from here to edit vouchers</p>
+  <body data-current="design">
+    <div id="app">
+      <header class="topbar">
+        <img src="assets/svg/wifi-connect-logo.svg" alt="Wi-Fi Connect" class="logo" width="169" height="38" />
+        <div class="design-title">
+          <input id="design-name" type="text" maxlength="80" aria-label="Design name" spellcheck="false" />
+          <span id="save-status" role="status">Saved</span>
         </div>
-        <img src="assets/svg/wifi-connect-logo.svg" alt="Wi-Fi Connect Logo" class="logo-img" />
-        <p>Voucher generator for Wi-Fi Connect.</p>
-      </section>
-      <section class="flex form-container">
-        <div class="flex group">
-          <h6>Duration:</h6>
-          <div class="flex input-select-group">
-            <div class="relative input-container">
-              <input type="number" placeholder="0" min="0" class="input" id="data-duration-time" />
-              <div id="duration-input-line" class="absolute input-line"></div>
-            </div>
-            <div class="relative flex select-group">
-              <select class="btn-standard" id="data-duration-type">
-                <option value="min">Minutes</option>
-                <option value="hr">Hours</option>
-                <option value="day">Days</option>
-              </select>
-              <i class="absolute icon">&#xe70d;</i>
-            </div>
-          </div>
-          <p id="duration-error-msg" class="hidden">Enter a valid duration.</p>
-        </div>
-        <div class="flex group">
-          <h6>Voucher Codes:</h6>
-          <div class="relative flex voucher-textarea">
-            <textarea id="voucher-line-counter" class="textarea line-counter">1</textarea>
-            <textarea
-              id="data-vouchers-code"
-              wrap="off"
-              placeholder="xxxxxx"
-              class="textarea voucher-editor"
-            ></textarea>
-            <div id="voucher-input-line" class="absolute input-line"></div>
-          </div>
-          <p id="voucher-error-msg" class="hidden">Enter a valid voucher code.</p>
-        </div>
-        <div class="flex details">
-          <input type="checkbox" id="more-settings" />
-          <label for="more-settings" class="flex more-settings">More options <i class="icon">&#xe70d;</i> </label>
-          <div class="more-settings-container">
-            <div class="flex group-option">
-              <p>Layout Size (8.5x13in):</p>
-              <div class="relative input-switch">
-                <input type="checkbox" id="data-page-layout" checked />
-                <label for="data-page-layout" class="block"></label>
-              </div>
-            </div>
-            <div class="flex group-option">
-              <p>Duration Background:</p>
-              <div class="flex input-select-group">
-                <input type="color" class="input color btn-standard" id="data-duration-bg" />
-              </div>
-            </div>
-            <div class="flex group-option">
-              <p>Colored Logo:</p>
-              <div class="relative input-switch">
-                <input type="checkbox" id="data-color-logo" />
-                <label for="data-color-logo" class="block"></label>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-      <section class="absolute form-footer">
-        <button id="data-submit-btn">Save changes</button>
-      </section>
-    </aside>
-    <main>
-      <header class="header-section">
-        <div class="flex header-container">
-          <h1>Generated Preview</h1>
-          <button id="print-btn" class="btn-standard" disabled><i class="icon">&#xe749;</i>Print vouchers</button>
+        <div class="topbar-actions">
+          <button
+            type="button"
+            id="undo"
+            class="icon-btn"
+            data-icon="undo"
+            title="Undo (Ctrl+Z)"
+            aria-label="Undo"
+          ></button>
+          <button
+            type="button"
+            id="redo"
+            class="icon-btn"
+            data-icon="redo"
+            title="Redo (Ctrl+Y)"
+            aria-label="Redo"
+          ></button>
+          <button type="button" id="main-action" class="btn primary">Next: print</button>
         </div>
       </header>
-      <section class="flex voucher-preview-container">
-        <div class="flex get-started">
-          <i class="icon">&#xe946;</i>
-          <div class="flex">
-            <h2>Hello there, let's get started here.</h2>
-            <p>
-              Please copy the code then paste it on the console drawer at Omada Controller page.
-              <u id="learn-more-btn">Learn more</u>
-            </p>
-            <dialog id="learn-more-dialog">
-              <header class="flex">
-                <h2>Let's get started</h2>
-                <button id="dialog-close-btn" class="btn-close icon">&#xe711;</button>
-              </header>
-              <div class="flex body">
-                <p>
-                  This is my easy way to scrape the voucher codes from Omada Controller site and copy it to my clipboard
-                  instead of copying it one-by-one. However, mobile devices do not support this method.
-                </p>
-                <ol class="flex">
-                  <li class="flex">
-                    <p>1. Copy this code to your clipboard</p>
-                    <div class="relative code-block">
-                      <button class="absolute btn-standard icon" title="Copy to clipboard">&#xe8c8;</button>
-                      <span class="blue">let</span>
-                      <span class="skyblue">scrapedCodes</span>
-                      <span>=</span>
-                      <span class="string">""</span><span>;</span><br />
-                      <span class="skyblue">document</span><span>.</span><span class="yellow">querySelectorAll</span
-                      ><span class="gold">(</span><span class="string">"[name='code'] .td-content .content"</span
-                      ><span class="gold">)</span><span>.</span><span class="yellow">forEach</span
-                      ><span class="gold">(</span><span class="skyblue">elmnt</span>
-                      <span class="blue">=></span>
-                      <span class="magenta">{</span><span class="skyblue">scrapedCodes</span>
-                      <span>+=</span>
-                      <span class="skyblue">elmnt</span><span>.</span><span class="skyblue">innerText</span>
-                      <span>+</span>
-                      <span class="string">"</span><span class="orange">\n</span><span class="string">"</span
-                      ><span class="magenta">}</span><span class="gold">)</span><span>;</span><br />
-                      <span class="skyblue">console</span><span>.</span><span class="yellow">log</span
-                      ><span class="gold">(</span><span class="skyblue">scrapedCodes</span><span class="gold">)</span
-                      ><span>;</span>
-                    </div>
-                  </li>
-                  <li class="flex">
-                    <p>
-                      2. Go to your Omada Controller tab then at your voucher section select 50/page, this is to speed
-                      up scraping the voucher codes
-                    </p>
-                    <img src="assets/img/get-started/50-per-page.jpg" alt="50/page" />
-                  </li>
-                  <li class="flex">
-                    <p>
-                      3. Press (F12) to open the browser dev tool, paste (Ctrl+V) the codes at console drawer then hit
-                      Enter.
-                    </p>
-                    <img src="assets/img/get-started/console-drawer.jpg" alt="Console drawer" />
-                  </li>
-                  <li class="flex">
-                    <p>
-                      4. Copy all the voucher codes then go to Voucher Generator tab to paste it on voucher codes
-                      textarea. Repeat the proccess until you copied all the desired voucher codes to print.
-                    </p>
-                    <img src="assets/img/get-started/copy-paste-codes.jpg" alt="Copy & Paste the voucher codes" />
-                  </li>
-                </ol>
-              </div>
-              <button class="ok">OK</button>
-            </dialog>
-          </div>
-          <button id="copy-code-btn" class="btn-standard">Copy code</button>
-        </div>
-      </section>
-    </main>
+
+      <nav class="rail" aria-label="Main">
+        <button type="button" data-view="design" data-icon="design"><span>Design</span></button>
+        <button type="button" data-view="print" data-icon="print"><span>Print</span></button>
+        <button type="button" data-view="library" data-icon="library"><span>Library</span></button>
+        <div class="rail-space"></div>
+        <button type="button" id="theme-btn" data-icon="theme" aria-haspopup="dialog" aria-expanded="false">
+          <span>Theme</span>
+        </button>
+        <button type="button" id="help-btn" data-icon="help"><span>Help</span></button>
+      </nav>
+
+      <main>
+        <div id="editor" class="view" data-for="design"></div>
+        <aside id="design-panel" class="panel" data-for="design" aria-label="Design settings"></aside>
+        <div id="preview" class="view" data-for="print" aria-label="Page preview"></div>
+        <aside id="print-panel" class="panel" data-for="print" aria-label="Print settings"></aside>
+        <div id="library" class="view" data-for="library"></div>
+      </main>
+    </div>
+
+    <dialog id="help" aria-labelledby="help-title">
+      <header>
+        <h1 id="help-title">Getting your voucher codes</h1>
+        <button type="button" class="icon-btn" data-icon="close" data-close aria-label="Close"></button>
+      </header>
+      <div class="dialog-body">
+        <p>Any router works, as long as you can copy the codes. For Omada, try these in order.</p>
+        <h2>1. Export from Omada</h2>
+        <p>
+          In Hotspot Manager, open Vouchers and look for an Export button. Then use <b>Import file</b> here. The code
+          column gets picked out for you. If you get an old .xls file, save it as .xlsx or .csv first.
+        </p>
+        <h2>2. Copy and paste</h2>
+        <p>Copy rows from Omada or a spreadsheet and paste them into the codes box. One code per line also works.</p>
+        <h2>3. Use the script</h2>
+        <p>
+          For controllers without an export button. Show as many vouchers per page as you can, press F12, open the
+          Console tab, paste this and press Enter. Omada changes its pages often, so this one can break after an update.
+        </p>
+        <pre id="grabber" tabindex="0"></pre>
+        <button type="button" class="btn" id="copy-grabber">Copy script</button>
+        <h2>Editor shortcuts</h2>
+        <ul class="shortcuts">
+          <li><kbd>Double click</kbd> edit text on the voucher</li>
+          <li><kbd>Shift</kbd> + click to select several</li>
+          <li><kbd>Arrow keys</kbd> move a little, add <kbd>Shift</kbd> for more</li>
+          <li><kbd>Alt</kbd> while dragging turns off snapping</li>
+          <li><kbd>Ctrl</kbd> + <kbd>D</kbd> duplicate</li>
+          <li><kbd>Scroll</kbd> to zoom, and drag the empty space to move around</li>
+        </ul>
+        <p class="hint">Your designs and codes stay in this browser. Nothing gets uploaded.</p>
+      </div>
+    </dialog>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="print-root" aria-hidden="true"></div>
   </body>
 </html>
