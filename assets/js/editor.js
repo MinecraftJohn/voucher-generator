@@ -19,8 +19,12 @@ window.VG = window.VG || {};
   let clipboard = [];
 
   const sampleData = () => {
-    const [first] = VG.parseCodes(store.job.codes);
-    return { code: first || SAMPLE_CODE, duration: store.durationText() || "1 Day", number: "1" };
+    const [first] = store.items();
+    return {
+      code: first ? first.code : SAMPLE_CODE,
+      duration: (first ? first.duration : store.durationText()) || "1 Day",
+      number: "1",
+    };
   };
 
   const percent = (value) => (value / 100) * ACTUAL_SIZE;

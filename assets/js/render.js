@@ -198,16 +198,16 @@ window.VG = window.VG || {};
     });
   };
 
-  /** Builds the printable pages for a list of codes. */
-  const renderPages = (design, codes, duration) => {
+  /** Builds the printable pages for a list of { code, duration } items. Null leaves an empty spot. */
+  const renderPages = (design, items) => {
     const layout = pageLayout(design);
     if (!layout.perPage) return [];
     const pages = [];
-    for (let first = 0; first < codes.length; first += layout.perPage) {
+    for (let first = 0; first < items.length; first += layout.perPage) {
       const sheet = h("div", { class: "sheet", style: { "--sheet-w": layout.pageW, "--sheet-h": layout.pageH } });
-      codes.slice(first, first + layout.perPage).forEach((code, i) => {
+      items.slice(first, first + layout.perPage).forEach((item, i) => {
         const cell = pageCell(design, layout, i);
-        cell.append(renderVoucher(design, { code, duration, number: String(first + i + 1) }));
+        if (item) cell.append(renderVoucher(design, { number: String(first + i + 1), ...item }));
         sheet.append(cell);
       });
       pages.push(sheet);

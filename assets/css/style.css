@@ -513,6 +513,10 @@ main {
   left: 55px;
 }
 
+input.input {
+  padding: 22px 16px 2px;
+}
+
 textarea.input {
   display: block;
   padding: 30px 16px 14px;
@@ -1079,6 +1083,56 @@ textarea.input {
   opacity: 0.5;
 }
 
+#preview .unfilled .voucher {
+  opacity: 0.5;
+}
+
+#preview .cell[data-index] {
+  cursor: pointer;
+}
+
+/* Sits above the cut lines, which would hide a normal outline. */
+#preview .cell.selected::before,
+#preview .cell[data-index]:hover::before,
+#preview .cell[data-index]:focus-visible::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 2;
+  border: 2px solid var(--accent-text-light);
+  pointer-events: none;
+}
+
+#preview .cell[data-index]:hover:not(.selected)::before {
+  opacity: 0.5;
+}
+
+#preview .cell[data-index]:focus-visible {
+  outline: 0;
+}
+
+#preview .cell.selected {
+  z-index: 1;
+}
+
+.mode-switch {
+  padding: 4px 24px 0;
+}
+
+.mode-switch + .section {
+  border-top: 0;
+}
+
+.voucher-head {
+  display: flex;
+  align-items: center;
+  margin-right: -12px;
+}
+
+.voucher-head h2 {
+  flex: 1;
+}
+
 .add-voucher {
   display: grid;
   place-items: center;
@@ -1617,6 +1671,10 @@ kbd {
   }
 
   #library,
+  .mode-switch {
+    padding: 4px 20px 0;
+  }
+
   #preview {
     padding: 16px;
   }

@@ -1,14 +1,16 @@
-/* The Print tab: codes, duration, page setup, the page preview and printing. */
+/* The Print tab: bulk and custom vouchers, page setup, the page preview and printing. */
 window.VG = window.VG || {};
 
 (() => {
-  const { h, icon, store, debounce, plural, parseCodes, PAPERS } = VG;
+  const { h, icon, iconButton, store, debounce, plural, parseCodes, PAPERS, UNITS } = VG;
+  const SAMPLE_CODE = "482915";
   const { numberField, textField, selectField, colorField, segmented, section, row, pill } = VG.fields;
 
   let panel, preview, summary, printRoot;
   let refresh = () => {};
 
   const codes = () => parseCodes(store.job.codes);
+  const isCustom = () => store.job.mode === "custom";
   const printable = () => ({ ...store.design, assets: store.assets });
 
   /* ---------- Printing ---------- */
@@ -17,7 +19,7 @@ window.VG = window.VG || {};
     const { pageW, pageH } = VG.pageLayout(store.design);
     document.getElementById("page-style").textContent =
       `@page { size: ${pageW.toFixed(4)}in ${pageH.toFixed(4)}in; margin: 0; }`;
-    printRoot.replaceChildren(...VG.renderPages(printable(), codes(), store.durationText()));
+    printRoot.replaceChildren(...VG.renderPages(printable(), store.items()));
   };
 
   const printNow = async () => {
@@ -36,10 +38,13 @@ window.VG = window.VG || {};
     const usesDuration = store.design.elements.some(
       (el) => el.type === "duration" || (el.type === "text" && /\{duration\}/i.test(el.text)),
     );
-    if (!codes().length) return "Paste some voucher codes first.";
+    if (!store.items().length) return isCustom() ? "Type a voucher code first." : "Paste some voucher codes first.";
     if (!VG.pageLayout(store.design).perPage)
       return "The voucher doesn't fit on this page. Pick bigger paper or smaller margins.";
-    if (usesDuration && !store.durationText()) return "Set the duration first.";
+    if (usesDuration && isCustom()) {
+      const missing = store.job.vouchers.findIndex((item) => item.code.trim() && !store.durationText(item));
+      if (missing >= 0) return `Set the duration of voucher ${missing + 1}.`;
+    } else if (usesDuration && !store.durationText()) return "Set the duration first.";
     return null;
   };
 
@@ -56,6 +61,13 @@ window.VG = window.VG || {};
     if (!showsCode) list.push("This design has no voucher code on it.");
     if (elements.some((el) => el.type === "qr" && !VG.qrContent(el, { code: "1", duration: "1", number: "1" })))
       list.push("The QR code isn't set up yet, so it won't be printed.");
+    if (isCustom()) {
+      const filled = store.items().map((item) => item.code);
+      const empty = store.job.vouchers.length - filled.length;
+      const repeated = filled.length - new Set(filled).size;
+      if (filled.length && empty) list.push(`${plural(empty, "voucher")} without a code won't be printed.`);
+      if (repeated) list.push(`${plural(repeated, "code")} used more than once.`);
+    }
     return list;
   };
 
@@ -63,13 +75,13 @@ window.VG = window.VG || {};
 
   const drawPreview = () => {
     if (!store.design || store.view !== "print") return;
-    const real = codes();
     const layout = VG.pageLayout(store.design);
-    const sample = !real.length;
-    const shown = sample ? ["482915"] : real;
+    const ready = store.items();
+    const sample = !isCustom() && !ready.length;
     const width = Math.min(preview.clientWidth - 48, 760);
     preview.style.setProperty("--page-u", `${Math.max(width / layout.pageW, 10)}px`);
-    const pages = VG.renderPages(printable(), shown, store.durationText() || "1 Day");
+    const shown = isCustom() ? customItems() : sample ? [sampleItem(store.job)] : ready;
+    const pages = VG.renderPages(printable(), shown);
     const scrollTop = preview.scrollTop;
     if (!pages.length) {
       preview.replaceChildren(
@@ -79,32 +91,62 @@ window.VG = window.VG || {};
         ),
       );
     } else {
-      if (sample && layout.perPage > 1) pages[0].append(addCell(layout));
+      if (isCustom()) makeEditable(pages);
       preview.replaceChildren(...pages);
-      preview.classList.toggle("sample", sample);
     }
+    preview.classList.toggle("sample", sample);
     preview.scrollTop = scrollTop;
-    drawSummary(layout, real.length);
+    drawSummary(layout, ready.length);
   };
-  /** The empty spot with a plus, shown next to the sample voucher. It leads to the codes box. */
-  const addCell = (layout) => {
-    const cell = VG.pageCell(store.design, layout, 1);
-    const focusCodes = () => panel.querySelector(".codes").focus();
-    cell.append(
-      h(
-        "button",
-        {
-          type: "button",
-          class: "add-voucher",
-          title: "Add voucher codes",
-          "aria-label": "Add voucher codes",
-          onclick: focusCodes,
-        },
-        icon("add"),
-      ),
+
+  const sampleItem = (entry) => ({ code: SAMPLE_CODE, duration: store.durationText(entry) || "1 Day" });
+
+  /** Every custom voucher, plus an empty spot for the add button. Numbers match the ones on paper. */
+  const customItems = () => {
+    let number = 1;
+    const items = store.job.vouchers.map((item) =>
+      item.code.trim()
+        ? { code: item.code.trim(), duration: store.durationText(item), number: String(number++) }
+        : { ...sampleItem(item), number: String(number) },
     );
-    return cell;
+    return [...items, null];
   };
+
+  /** Turns the vouchers in the preview into buttons that open them in the side panel. */
+  const makeEditable = (pages) => {
+    const { vouchers } = store.job;
+    pages
+      .flatMap((sheet) => [...sheet.children])
+      .forEach((cell, i) => {
+        if (i === vouchers.length) return cell.append(addButton());
+        cell.dataset.index = i;
+        cell.tabIndex = 0;
+        cell.setAttribute("role", "button");
+        cell.setAttribute("aria-label", `Edit voucher ${i + 1}`);
+        cell.classList.toggle("unfilled", !vouchers[i].code.trim());
+      });
+    markSelected(pages);
+  };
+  const markSelected = (pages) =>
+    pages.forEach((sheet) =>
+      sheet.querySelectorAll("[data-index]").forEach((cell) => {
+        const selected = Number(cell.dataset.index) === store.job.current;
+        cell.classList.toggle("selected", selected);
+        cell.setAttribute("aria-pressed", String(selected));
+      }),
+    );
+  const addButton = () =>
+    h(
+      "button",
+      {
+        type: "button",
+        class: "add-voucher",
+        title: "Add a voucher",
+        "aria-label": "Add a voucher",
+        onclick: addVoucher,
+      },
+      icon("add"),
+    );
 
   const drawPreviewSoon = debounce(drawPreview, 180);
 
@@ -211,43 +253,156 @@ window.VG = window.VG || {};
     );
   };
 
+  const durationFields = (entry, save) =>
+    row(
+      entry.unit === "custom"
+        ? textField("Text", {
+            get: () => entry.custom,
+            set: (custom) => save({ custom }),
+            placeholder: "3 Hours, ₱10",
+          })
+        : numberField("Amount", {
+            get: () => entry.amount,
+            set: (amount) => save({ amount: Math.round(amount) }),
+            min: 1,
+            max: 9999,
+            step: 1,
+            digits: 0,
+          }),
+      selectField("Unit", {
+        get: () => entry.unit,
+        set: (unit) => {
+          save({ unit });
+          buildPanel();
+        },
+        options: [
+          ...UNITS.map((unit) => ({ value: unit, label: `${unit}s` })),
+          { value: "custom", label: "Custom text" },
+        ],
+      }),
+    );
+
+  /* ---------- Custom vouchers, one at a time ---------- */
+
+  /** Opens a voucher in the side panel, ready to type its code. */
+  const openVoucher = (index) => {
+    store.setJob({ current: index });
+    buildPanel();
+    markSelected([...preview.children]);
+    const input = panel.querySelector(".voucher-code input");
+    input.focus({ preventScroll: true });
+    input.select();
+    input.scrollIntoView({ block: "nearest" });
+    preview.querySelector(`[data-index="${index}"]`)?.scrollIntoView({ block: "nearest" });
+  };
+  /** Replaces the whole list, for when vouchers are added or removed. */
+  const setVouchers = (vouchers, index) => {
+    store.setJob({ vouchers, current: index });
+    drawPreview();
+    openVoucher(index);
+  };
+  const addVoucher = () => {
+    const { vouchers } = store.job;
+    setVouchers([...vouchers, { ...vouchers.at(-1), code: "" }], vouchers.length);
+  };
+  const removeVouchers = (kept, index, message) => {
+    const { vouchers, current } = store.job;
+    setVouchers(kept.length ? kept : [{ ...vouchers[current], code: "" }], Math.max(index, 0));
+    VG.toast(message, {
+      label: "Undo",
+      run: () => {
+        store.setJob({ mode: "custom" });
+        setVouchers(vouchers, current);
+      },
+    });
+  };
+  const removeCurrent = () => {
+    const { vouchers, current } = store.job;
+    const kept = vouchers.filter((_, i) => i !== current);
+    removeVouchers(kept, Math.min(current, kept.length - 1), `Voucher ${current + 1} deleted.`);
+  };
+
+  const voucherSection = () => {
+    const { vouchers, current } = store.job;
+    const entry = vouchers[current];
+    const save = (changes) => {
+      Object.assign(entry, changes);
+      store.setJob({});
+    };
+    const step = (name, label, index) => {
+      const button = iconButton(name, label, () => openVoucher(index));
+      button.disabled = !vouchers[index];
+      return button;
+    };
+
+    const code = textField("Code", { get: () => entry.code, set: (value) => save({ code: value }) });
+    code.classList.add("voucher-code");
+    code.onpaste = (event) => {
+      // Several codes at once: each one becomes its own voucher with this duration.
+      const text = event.clipboardData.getData("text/plain");
+      const list = text.includes("\t") ? VG.codesFromText(text) : parseCodes(text);
+      if (list.length < 2) return;
+      event.preventDefault();
+      const added = list.map((item) => ({ ...entry, code: item }));
+      const start = entry.code.trim() ? current + 1 : current;
+      setVouchers([...vouchers.slice(0, start), ...added, ...vouchers.slice(current + 1)], start + added.length - 1);
+      VG.toast(`Added ${plural(list.length, "voucher")}.`);
+    };
+
+    const box = section(
+      null,
+      h(
+        "div",
+        { class: "voucher-head" },
+        h("h2", { "aria-live": "polite" }, `Voucher ${current + 1} of ${vouchers.length}`),
+        step("previous", "Previous voucher", current - 1),
+        step("next", "Next voucher", current + 1),
+        iconButton("delete", "Delete this voucher", removeCurrent),
+      ),
+      code,
+      durationFields(entry, save),
+      row(
+        pill("add", "Add voucher", addVoucher),
+        vouchers.length > 1 && pill("delete", "Clear all", () => removeVouchers([], 0, "Vouchers cleared.")),
+      ),
+    );
+    // Enter goes to the next voucher, and adds one after the last.
+    box.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || event.isComposing || event.target.tagName !== "INPUT") return;
+      event.preventDefault();
+      if (vouchers[current + 1]) openVoucher(current + 1);
+      else if (entry.code.trim()) addVoucher();
+    });
+    return box;
+  };
+
+  const setMode = (mode) => {
+    if (mode === store.job.mode) return;
+    store.setJob({ mode });
+    buildPanel();
+    preview.scrollTop = 0;
+    drawPreview();
+  };
+
   const buildPanel = () => {
     const isCustomPaper = store.design.page.paper === "custom";
     const isGrid = store.design.page.layout === "grid";
-    const isCustomDuration = store.job.unit === "custom";
     const whole = { step: 1, digits: 0 };
     refresh = VG.buildFields(panel, () => [
       h("header", { class: "panel-head" }, h("h1", {}, "Print")),
-      codesPanel,
-      section(
-        "Duration",
-        row(
-          isCustomDuration
-            ? textField("Text", {
-                get: () => store.job.custom,
-                set: (custom) => store.setJob({ custom }),
-                placeholder: "3 Hours, ₱10",
-              })
-            : numberField("Amount", {
-                get: () => store.job.amount,
-                set: (amount) => store.setJob({ amount: Math.round(amount) }),
-                min: 1,
-                max: 9999,
-                ...whole,
-              }),
-          selectField("Unit", {
-            get: () => store.job.unit,
-            set: (unit) => {
-              store.setJob({ unit });
-              buildPanel();
-            },
-            options: [
-              ...["Minute", "Hour", "Day", "Week", "Month"].map((unit) => ({ value: unit, label: `${unit}s` })),
-              { value: "custom", label: "Custom text" },
-            ],
-          }),
-        ),
+      h(
+        "div",
+        { class: "mode-switch" },
+        segmented("Print mode", {
+          get: () => store.job.mode,
+          set: setMode,
+          options: [
+            { value: "bulk", label: "Bulk", title: "Many codes that share one duration" },
+            { value: "custom", label: "Custom", title: "A different code and duration on each voucher" },
+          ],
+        }),
       ),
+      ...(isCustom() ? [voucherSection()] : [codesPanel, section("Duration", durationFields(store.job, store.setJob))]),
       section(
         "Page",
         selectField("Paper", {
@@ -313,6 +468,18 @@ window.VG = window.VG || {};
       printRoot = printNode;
       summary = h("div", { class: "summary" });
       codesPanel = codesSection();
+
+      const cellOf = (event) => event.target.closest("[data-index]");
+      preview.addEventListener("click", (event) => {
+        const cell = cellOf(event);
+        if (cell) openVoucher(Number(cell.dataset.index));
+      });
+      preview.addEventListener("keydown", (event) => {
+        const cell = cellOf(event);
+        if (!cell || (event.key !== "Enter" && event.key !== " ")) return;
+        event.preventDefault();
+        openVoucher(Number(cell.dataset.index));
+      });
 
       const show = () => {
         if (store.view !== "print") return;

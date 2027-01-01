@@ -19,6 +19,7 @@ It works with Omada Controller and with any other router that gives you voucher 
 - **Your branding.** Add your logo, images, text, shapes and QR codes, with your own fonts and colors.
 - **Any size.** Set the voucher size in inches. Print on long, short, legal, A4, A5 or custom paper.
 - **As many as you want.** Fit as many as possible at the exact size, or choose the columns and rows.
+- **Bulk or custom.** Print a whole batch with one duration, or give each voucher its own code and duration.
 - **Easy codes.** Paste them, or import a CSV, TXT or Excel (.xlsx) file. Blank lines are skipped and duplicates are flagged.
 - **Saved designs.** Keep as many as you like in your browser, and export them to a file to back up or share.
 - **Light, dark and system themes,** plus an accent color you can change. Works on phones too.

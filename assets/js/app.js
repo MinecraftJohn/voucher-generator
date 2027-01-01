@@ -1,6 +1,6 @@
 /* Starts the app and connects the top bar, navigation and help window. */
 (() => {
-  const { h, icon, store, storage, plural, parseCodes } = VG;
+  const { h, icon, store, storage, plural } = VG;
   const byId = (id) => document.getElementById(id);
 
   const fillIcons = () =>
@@ -61,7 +61,7 @@
       if (document.activeElement !== name) name.value = store.design.name;
       byId("undo").disabled = !store.undoStack.length;
       byId("redo").disabled = !store.redoStack.length;
-      const count = parseCodes(store.job.codes).length;
+      const count = store.items().length;
       const printing = store.view === "print";
       main.replaceChildren(
         icon(printing ? "print" : "arrowRight"),
@@ -105,20 +105,11 @@
 
   /* ---------- Start ---------- */
 
-  const restoreJob = () => {
-    try {
-      const saved = JSON.parse(storage.session.get("job"));
-      if (saved && typeof saved.codes === "string") Object.assign(store.job, saved);
-    } catch {
-      /* Start with an empty job. */
-    }
-  };
-
   const start = async () => {
     fillIcons();
     VG.theme.init();
     initHelp();
-    restoreJob();
+    store.restoreJob();
     initNavigation();
     initTopBar();
     VG.editor.init(byId("editor"));
