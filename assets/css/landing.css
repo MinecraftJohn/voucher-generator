@@ -1,0 +1,170 @@
+/* The landing page (index.html). Colors, fonts and themes come from style.css.
+   Sizes follow the 1920 x 1080 design, with smaller steps for laptops and phones at the bottom. */
+
+.landing {
+  --side: 256px;
+  --edge: 43px;
+  --hexagon: 160px; /* height of a small hexagon */
+
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  height: auto;
+  min-height: 100dvh;
+  background: var(--bg);
+}
+
+:root[data-theme="dark"] .landing {
+  --bg: #121315;
+  --text: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .landing {
+    --bg: #121315;
+    --text: #ffffff;
+  }
+}
+
+.landing a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ---------- Background ---------- */
+
+.hexagons {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.hexagon {
+  position: absolute;
+  height: calc(var(--hexagon) * var(--scale, 1));
+  aspect-ratio: 138.56 / 160;
+}
+
+.top-right-1 {
+  top: calc(var(--hexagon) * 0.23);
+  right: calc(var(--hexagon) * 0.334);
+  opacity: 0.04;
+}
+
+.top-right-2 {
+  top: calc(var(--hexagon) * 0.919);
+  right: calc(var(--hexagon) * 1.209);
+  opacity: 0.02;
+}
+
+.bottom-left-1 {
+  --scale: 3;
+  bottom: calc(var(--hexagon) * -1.131);
+  left: calc(var(--hexagon) * -0.625);
+  opacity: 0.08;
+}
+
+.bottom-left-2 {
+  bottom: calc(var(--hexagon) * 1.056);
+  left: calc(var(--hexagon) * 2.125);
+  opacity: 0.04;
+}
+
+.bottom-right {
+  --scale: 6;
+  right: calc(var(--hexagon) * -1.959);
+  bottom: calc(var(--hexagon) * -3.288);
+  opacity: 0.08;
+}
+
+/* ---------- Content ---------- */
+
+.hero {
+  display: block;
+  grid-row: 2;
+  padding: 48px 24px 48px var(--side);
+}
+
+.hero-logo {
+  display: block;
+  width: auto;
+  height: 38px;
+}
+
+.hero h1 {
+  margin-top: 28px;
+  font-size: 64px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.hero p {
+  max-width: 28.5em;
+  margin-top: 24px;
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 64px;
+}
+
+/* ---------- Footer ---------- */
+
+.landing footer {
+  grid-row: 3;
+  align-self: end;
+  justify-self: end;
+  padding: 0 var(--edge) var(--edge) 24px;
+}
+
+.source-link {
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.24;
+}
+
+.source-link:hover,
+.source-link:focus-visible {
+  opacity: 1;
+}
+
+.source-link .icon {
+  position: relative;
+  top: -1px;
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- Laptops ---------- */
+
+@media (max-width: 1600px) {
+  .landing {
+    --side: 180px;
+    --edge: 26px;
+    --hexagon: 120px;
+  }
+
+  .hero h1 {
+    font-size: 54px;
+  }
+}
+
+/* ---------- Phones and small tablets ---------- */
+
+@media (max-width: 860px) {
+  .landing {
+    --side: 24px;
+    --edge: 8px;
+    --hexagon: 80px;
+  }
+
+  .hero h1 {
+    margin-top: 20px;
+    font-size: 34px;
+  }
+}

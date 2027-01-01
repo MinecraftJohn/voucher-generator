@@ -201,7 +201,8 @@ ul {
   border-bottom: 1px solid var(--line);
 }
 
-.logo {
+.logo img {
+  display: block;
   height: 38px;
   width: auto;
 }
@@ -360,6 +361,11 @@ main {
 
 .btn.primary:hover:not(:disabled) {
   background: var(--accent-hover);
+}
+
+/* Looks like plain text until it's hovered. */
+.btn.ghost {
+  background: none;
 }
 
 .icon-btn {

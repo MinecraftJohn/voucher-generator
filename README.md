@@ -33,10 +33,12 @@ It works with Omada Controller and with any other router that gives you voucher 
 
 ### Running it yourself
 
-There's nothing to install or build. Download the project and open `index.html`.
+There's nothing to install or build. Download the project and open `index.html`, or `app.html` to skip the landing page.
 
 | File | What it does |
 | --- | --- |
+| `index.html`, `assets/css/landing.css`, `assets/js/landing.js` | The landing page |
+| `app.html`, `assets/css/style.css` | The app, plus the colors and basics both pages share |
 | `assets/js/model.js` | Defaults, fonts, paper sizes and the starter template |
 | `assets/js/store.js`, `storage.js` | The open design, undo and saving |
 | `assets/js/render.js` | Draws vouchers and pages, on screen and on paper |
