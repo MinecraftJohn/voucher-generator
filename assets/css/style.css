@@ -262,6 +262,25 @@ ul {
   margin-left: 8px;
 }
 
+/* Only the Print page needs this. The Design page shows the name in the top bar already. */
+#template-btn {
+  padding: 0 16px;
+}
+
+body:not([data-current="print"]) #template-btn {
+  display: none;
+}
+
+.template-name {
+  overflow: hidden;
+  max-width: 220px;
+  text-overflow: ellipsis;
+}
+
+#template-btn [data-icon] {
+  display: grid;
+}
+
 /* These belong to the design, so they stay out of the way while printing. */
 [data-current="print"] .design-title,
 [data-current="print"] #undo,
@@ -1401,6 +1420,28 @@ textarea.codes {
   background: var(--soft);
 }
 
+.menu-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  max-width: 340px;
+  max-height: 340px;
+  overflow: auto;
+}
+
+.menu-list span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.menu small {
+  font-size: 14px;
+  font-weight: 400;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
 .menu hr {
   margin: 8px 4px;
   border: 0;
@@ -1638,8 +1679,13 @@ kbd {
   }
 
   .logo,
-  #save-status {
+  #save-status,
+  #template-btn [data-icon="ticket"] {
     display: none;
+  }
+
+  .template-name {
+    max-width: 72px;
   }
 
   #design-name {

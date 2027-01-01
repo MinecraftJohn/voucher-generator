@@ -114,14 +114,17 @@ window.VG = window.VG || {};
     return close;
   };
 
-  /** Opens a small menu next to a button. Items: { icon, label, current, danger, run } or { divider } */
+  /** Opens a small menu next to a button. Items: { icon, label, hint, current, danger, run },
+   * { divider }, or { list } for items that scroll when there are many. */
   const menu = (anchor, items) => {
     const box = h("div", { class: "menu", role: "menu" });
     let close = null;
-    for (const item of items) {
-      if (item.divider) {
-        box.append(h("hr"));
-        continue;
+    const add = (parent, item) => {
+      if (item.divider) return parent.append(h("hr"));
+      if (item.list) {
+        const list = h("div", { class: "menu-list" });
+        item.list.forEach((child) => add(list, child));
+        return parent.append(list);
       }
       const run = () => {
         close(true);
@@ -131,11 +134,20 @@ window.VG = window.VG || {};
         type: "button",
         role: "menuitem",
         class: item.danger ? "danger" : "",
-        "aria-current": item.current ? "page" : null,
+        "aria-current": item.current ? "true" : null,
         onclick: run,
       };
-      box.append(h("button", props, item.icon ? icon(item.icon) : null, h("span", {}, item.label)));
-    }
+      parent.append(
+        h(
+          "button",
+          props,
+          item.icon ? icon(item.icon) : null,
+          h("span", {}, item.label),
+          item.hint ? h("small", {}, item.hint) : null,
+        ),
+      );
+    };
+    items.forEach((item) => add(box, item));
     /** Arrow keys move through the menu. Returns true when the key was used. */
     const onKeyInside = (event, closeMenu) => {
       const buttons = [...box.querySelectorAll("button")];

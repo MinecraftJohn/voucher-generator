@@ -28,6 +28,40 @@
     dialog.querySelectorAll("[data-close]").forEach((button) => (button.onclick = () => dialog.close()));
   };
 
+  /* ---------- Template picker ---------- */
+
+  /** Lists the saved designs, plus the Default one if it was deleted or renamed. */
+  const openTemplates = async (button) => {
+    await store.saveNow();
+    const designs = await storage.all().catch(() => []);
+    const starters = VG.TEMPLATES.map((_, i) => VG.fromTemplate(i)).filter(
+      (starter) => !designs.some((design) => design.name === starter.name),
+    );
+    const item = (design, isNew) => {
+      const current = design.id === store.design.id;
+      return {
+        icon: current ? "ticketFilled" : "ticket",
+        label: design.name,
+        hint: `${VG.round(design.w, 2)} × ${VG.round(design.h, 2)} in`,
+        current,
+        run: () => current || store.openDesign(design, { isNew }),
+      };
+    };
+    const list = [...designs.map((design) => item(design, false)), ...starters.map((design) => item(design, true))];
+    VG.menu(button, [
+      { list: list.sort((a, b) => a.label.localeCompare(b.label)) },
+      { divider: true },
+      {
+        icon: "add",
+        label: "Create template",
+        run: async () => {
+          await store.openDesign(VG.blank(), { isNew: true });
+          store.setView("design");
+        },
+      },
+    ]);
+  };
+
   /* ---------- Top bar ---------- */
 
   const initTopBar = () => {
@@ -54,6 +88,8 @@
       if (store.saveState !== "error") location.href = byId("home-link").href;
     };
 
+    const template = byId("template-btn");
+    template.onclick = () => openTemplates(template);
     byId("undo").onclick = store.undo;
     byId("redo").onclick = store.redo;
     main.onclick = () => (store.view === "print" ? VG.printView.printNow() : store.setView("print"));
@@ -61,6 +97,8 @@
     const refresh = () => {
       if (!store.design) return;
       if (document.activeElement !== name) name.value = store.design.name;
+      template.querySelector(".template-name").textContent = store.design.name;
+      template.setAttribute("aria-label", `Template: ${store.design.name}`);
       byId("undo").disabled = !store.undoStack.length;
       byId("redo").disabled = !store.redoStack.length;
       const count = store.items().length;

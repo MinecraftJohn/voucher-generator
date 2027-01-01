@@ -27,12 +27,12 @@ window.VG = window.VG || {};
   const fontStack = (name) => (FONTS.find((font) => font.name === name) || FONTS[0]).stack;
 
   const PAPERS = {
-    folio: { label: "Folio / long (8.5 × 13 in)", w: 8.5, h: 13 },
-    letter: { label: "Letter / short (8.5 × 11 in)", w: 8.5, h: 11 },
+    folio: { label: "Folio / Long (8.5 × 13 in)", w: 8.5, h: 13 },
+    letter: { label: "Letter / Short (8.5 × 11 in)", w: 8.5, h: 11 },
     legal: { label: "Legal (8.5 × 14 in)", w: 8.5, h: 14 },
     a4: { label: "A4 (210 × 297 mm)", w: 210 / 25.4, h: 297 / 25.4 },
     a5: { label: "A5 (148 × 210 mm)", w: 148 / 25.4, h: 210 / 25.4 },
-    custom: { label: "Custom size", w: 8.5, h: 11 },
+    custom: { label: "Custom Size", w: 8.5, h: 11 },
   };
 
   const BUILTIN_IMAGES = {
