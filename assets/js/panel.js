@@ -415,7 +415,7 @@ window.VG = window.VG || {};
     VG.menu(
       at ? button : button.parentElement.querySelector(".layer-more"),
       [
-        ...(selected.length === 1 ? [{ icon: "rename", label: "Rename", run: () => renameLayer(id) }] : []),
+        ...(selected.length === 1 ? [{ icon: "rename", label: "Rename", hint: "F2", run: () => renameLayer(id) }] : []),
         { icon: "duplicate", label: "Duplicate", hint: "Ctrl+D", run: VG.editor.duplicate },
         { icon: locked ? "unlock" : "lock", label: locked ? "Unlock" : "Lock", run: toggleLock },
         { divider: true },
@@ -563,7 +563,7 @@ window.VG = window.VG || {};
       const settings = isText(el)
         ? textSettings(el)
         : { image: imageSettings, shape: shapeSettings, qr: qrSettings }[el.type](el);
-      return [panelHead(el.name || TYPE_INFO[el.type].label), ...settings, positionSettings(el)];
+      return [panelHead(el.name || TYPE_INFO[el.type].label), positionSettings(el), ...settings];
     });
     builtFor = signature();
   };
@@ -580,6 +580,12 @@ window.VG = window.VG || {};
       VG.markScrolled(root);
       VG.markScrolled(layersRoot);
       ["select", "view", "open", "change"].forEach((event) => store.on(event, drawLayers));
+      addEventListener("keydown", (event) => {
+        if (event.key !== "F2" || store.view !== "design" || store.selection.length !== 1) return;
+        if (event.target.closest?.("input, textarea, select, [contenteditable], dialog, .menu")) return;
+        event.preventDefault();
+        renameLayer(store.selection[0]);
+      });
       store.on("select", () => {
         root.scrollTop = 0;
         render();

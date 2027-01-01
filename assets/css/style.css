@@ -1343,6 +1343,10 @@ textarea.codes {
   padding: 48px max(48px, calc(50% - 560px));
 }
 
+.library-head .hint {
+  margin-top: 8px;
+}
+
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(256px, 1fr));
