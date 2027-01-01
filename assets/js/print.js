@@ -6,7 +6,8 @@ window.VG = window.VG || {};
   const SAMPLE_CODE = "482915";
   const { numberField, textField, selectField, colorField, segmented, section, row, pill } = VG.fields;
 
-  let panel, preview, summary, printRoot;
+  let panel, preview, notices, printRoot;
+  let showMore = false;
   let refresh = () => {};
 
   const codes = () => parseCodes(store.job.codes);
@@ -85,10 +86,7 @@ window.VG = window.VG || {};
     const scrollTop = preview.scrollTop;
     if (!pages.length) {
       preview.replaceChildren(
-        emptyState(
-          "The voucher doesn't fit on this page",
-          "Pick bigger paper, smaller margins, or let it scale with columns and rows.",
-        ),
+        emptyState("The voucher doesn't fit on this page", "Pick bigger paper or smaller margins in More settings."),
       );
     } else {
       if (isCustom()) makeEditable(pages);
@@ -96,7 +94,7 @@ window.VG = window.VG || {};
     }
     preview.classList.toggle("sample", sample);
     preview.scrollTop = scrollTop;
-    drawSummary(layout, ready.length);
+    drawNotices();
   };
 
   const sampleItem = (entry) => ({ code: SAMPLE_CODE, duration: store.durationText(entry) || "1 Day" });
@@ -153,16 +151,8 @@ window.VG = window.VG || {};
   const emptyState = (title, text) =>
     h("div", { class: "empty" }, icon("warning"), h("h2", {}, title), h("p", {}, text));
 
-  const drawSummary = (layout, count) => {
-    const pages = layout.perPage ? Math.ceil(count / layout.perPage) : 0;
-    const size = `${layout.cellW.toFixed(2)} × ${layout.cellH.toFixed(2)} in each`;
-    summary.replaceChildren(
-      h("strong", {}, layout.perPage ? `${layout.perPage} per page` : "Doesn't fit"),
-      h("span", {}, layout.perPage ? `${layout.cols} × ${layout.rows}, ${size}` : "Try another paper size"),
-      ...(count && pages ? [h("span", {}, `${plural(count, "voucher")} on ${plural(pages, "page")}`)] : []),
-      ...warnings().map((text) => h("p", { class: "notice" }, icon("warning"), text)),
-    );
-  };
+  const drawNotices = () =>
+    notices.replaceChildren(...warnings().map((text) => h("p", { class: "notice" }, icon("warning"), text)));
 
   /* ---------- Settings ---------- */
 
@@ -384,10 +374,29 @@ window.VG = window.VG || {};
     drawPreview();
   };
 
+  /** Settings most people leave alone. They stay folded away until someone opens them. */
+  const moreSettings = (...children) => {
+    const content = h("div", { class: "more-content", id: "more-settings" }, children);
+    const toggle = h(
+      "button",
+      { type: "button", class: "more-toggle", "aria-controls": "more-settings" },
+      "More settings",
+      icon("chevron"),
+    );
+    const show = () => {
+      content.hidden = !showMore;
+      toggle.setAttribute("aria-expanded", String(showMore));
+    };
+    toggle.onclick = () => {
+      showMore = !showMore;
+      show();
+    };
+    show();
+    return h("div", { class: "more" }, toggle, content);
+  };
+
   const buildPanel = () => {
     const isCustomPaper = store.design.page.paper === "custom";
-    const isGrid = store.design.page.layout === "grid";
-    const whole = { step: 1, digits: 0 };
     refresh = VG.buildFields(panel, () => [
       h("header", { class: "panel-head" }, h("h1", {}, "Print")),
       h(
@@ -403,56 +412,43 @@ window.VG = window.VG || {};
         }),
       ),
       ...(isCustom() ? [voucherSection()] : [codesPanel, section("Duration", durationFields(store.job, store.setJob))]),
-      section(
-        "Page",
-        selectField("Paper", {
-          ...page("paper", buildPanel),
-          options: Object.entries(PAPERS).map(([value, paper]) => ({ value, label: paper.label })),
-        }),
-        isCustomPaper &&
+      notices,
+      moreSettings(
+        section(
+          "Page",
+          selectField("Paper", {
+            ...page("paper", buildPanel),
+            options: Object.entries(PAPERS).map(([value, paper]) => ({ value, label: paper.label })),
+          }),
+          isCustomPaper &&
+            row(
+              numberField("Width", { ...page("customW"), min: 1, max: 60, unit: "in" }),
+              numberField("Height", { ...page("customH"), min: 1, max: 60, unit: "in" }),
+            ),
+          segmented("Orientation", {
+            ...page("landscape"),
+            options: [
+              { value: false, label: "Portrait" },
+              { value: true, label: "Landscape" },
+            ],
+          }),
           row(
-            numberField("Width", { ...page("customW"), min: 1, max: 60, unit: "in" }),
-            numberField("Height", { ...page("customH"), min: 1, max: 60, unit: "in" }),
+            numberField("Margin", { ...page("margin"), min: 0, max: 5, step: 0.05, unit: "in" }),
+            numberField("Gap", { ...page("gap"), min: 0, max: 5, step: 0.05, unit: "in" }),
           ),
-        segmented("Orientation", {
-          ...page("landscape"),
-          options: [
-            { value: false, label: "Portrait" },
-            { value: true, label: "Landscape" },
-          ],
-        }),
-        row(
-          numberField("Margin", { ...page("margin"), min: 0, max: 5, step: 0.05, unit: "in" }),
-          numberField("Gap", { ...page("gap"), min: 0, max: 5, step: 0.05, unit: "in" }),
         ),
-      ),
-      section(
-        "Vouchers per page",
-        segmented("How to fill the page", {
-          ...page("layout", buildPanel),
-          options: [
-            { value: "actual", label: "Exact size", title: "Keep the voucher's size and fit as many as possible" },
-            { value: "grid", label: "Choose how many", title: "Pick columns and rows, and scale vouchers to fit" },
-          ],
-        }),
-        isGrid &&
-          row(
-            numberField("Columns", { ...page("cols"), min: 1, max: 40, ...whole }),
-            numberField("Rows", { ...page("rows"), min: 1, max: 40, ...whole }),
-          ),
-        summary,
-      ),
-      section(
-        "Cut lines",
-        segmented("Cut lines", {
-          ...page("cut", buildPanel),
-          options: [
-            { value: "none", label: "None" },
-            { value: "solid", label: "Solid" },
-            { value: "dashed", label: "Dashed" },
-          ],
-        }),
-        store.design.page.cut !== "none" && colorField("Line color", page("cutColor")),
+        section(
+          "Cutting guide lines",
+          segmented("Cutting guide lines", {
+            ...page("cut", buildPanel),
+            options: [
+              { value: "none", label: "None" },
+              { value: "solid", label: "Solid" },
+              { value: "dashed", label: "Dashed" },
+            ],
+          }),
+          store.design.page.cut !== "none" && colorField("Line color", page("cutColor")),
+        ),
       ),
     ]);
   };
@@ -466,7 +462,7 @@ window.VG = window.VG || {};
       panel = panelNode;
       preview = previewNode;
       printRoot = printNode;
-      summary = h("div", { class: "summary" });
+      notices = h("div", { class: "notices", "aria-live": "polite" });
       codesPanel = codesSection();
 
       const cellOf = (event) => event.target.closest("[data-index]");

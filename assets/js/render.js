@@ -142,7 +142,7 @@ window.VG = window.VG || {};
       design.elements.map((el) => renderElement(el, data, { assets: design.assets, ...options })),
     );
 
-  /** Works out where every voucher goes on the page. */
+  /** Works out where every voucher goes. A page holds as many as fit at their exact size. */
   const pageLayout = (design) => {
     const { page, w, h: height } = design;
     const paper = page.paper === "custom" ? { w: page.customW, h: page.customH } : PAPERS[page.paper];
@@ -150,32 +150,18 @@ window.VG = window.VG || {};
     const pageH = page.landscape ? paper.w : paper.h;
     const roomW = pageW - page.margin * 2;
     const roomH = pageH - page.margin * 2;
-    let cols;
-    let rows;
-    let scale = 1;
-    if (page.layout === "grid") {
-      cols = page.cols;
-      rows = page.rows;
-      scale = Math.min((roomW - page.gap * (cols - 1)) / cols / w, (roomH - page.gap * (rows - 1)) / rows / height);
-      if (scale <= 0.02) cols = rows = 0;
-    } else {
-      const fits = (room, size) => Math.max(0, Math.floor((room + page.gap) / (size + page.gap) + 1e-6));
-      cols = fits(roomW, w);
-      rows = fits(roomH, height);
-      if (!cols || !rows) cols = rows = 0;
-    }
-    const cellW = w * scale;
-    const cellH = height * scale;
+    const fits = (room, size) => Math.max(0, Math.floor((room + page.gap) / (size + page.gap) + 1e-6));
+    const cols = fits(roomW, w);
+    const rows = fits(roomH, height);
     return {
       pageW,
       pageH,
       cols,
       rows,
-      scale,
-      cellW,
-      cellH,
+      cellW: w,
+      cellH: height,
       perPage: cols * rows,
-      left: (pageW - cols * cellW - (cols - 1) * page.gap) / 2,
+      left: (pageW - cols * w - (cols - 1) * page.gap) / 2,
       top: page.margin,
       gap: page.gap,
     };
@@ -192,7 +178,7 @@ window.VG = window.VG || {};
         top: `calc(var(--page-u) * ${y})`,
         width: `calc(var(--page-u) * ${layout.cellW})`,
         height: `calc(var(--page-u) * ${layout.cellH})`,
-        "--u": `calc(var(--page-u) * ${layout.scale})`,
+        "--u": "var(--page-u)",
         "--cut-color": design.page.cutColor,
       },
     });

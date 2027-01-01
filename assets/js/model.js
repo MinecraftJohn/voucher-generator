@@ -124,9 +124,6 @@ window.VG = window.VG || {};
     landscape: [false, bool],
     margin: [0.2, num(0, 5)],
     gap: [0, num(0, 5)],
-    layout: ["actual", oneOf("actual", "grid")],
-    cols: [5, num(1, 40)],
-    rows: [10, num(1, 40)],
     cut: ["solid", oneOf("none", "solid", "dashed")],
     cutColor: ["#8a8a8a", color],
   };
@@ -157,8 +154,6 @@ window.VG = window.VG || {};
       .map((el) => makeElement(el.type, el))
       .filter((el) => el.type !== "image" || BUILTIN_IMAGES[el.asset] || assets[el.asset]);
     const page = clean(PAGE, source.page);
-    page.cols = Math.round(page.cols);
-    page.rows = Math.round(page.rows);
     return {
       id: typeof source.id === "string" && source.id ? source.id.slice(0, 60) : uid(),
       name: (str(80)(source.name) || "Untitled design").trim() || "Untitled design",

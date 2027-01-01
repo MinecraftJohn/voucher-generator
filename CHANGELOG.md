@@ -11,7 +11,7 @@ All notable changes to this project will be documented in this file. Dates are d
 - Added accent colors. Pick one of eight, or any color you like.
 - Added a voucher editor. Move, resize, rotate and layer the code, duration, logo, images, text, shapes and QR codes.
 - Added custom voucher sizes in inches, more paper sizes, margins, gaps and cut line styles.
-- Added a choice between exact size and a set number of columns and rows per page.
+- Every page now fits as many vouchers as it can at their exact size.
 - Added saved designs, a default template, and design export and import.
 - Added zooming with the mouse wheel, a slider or a typed percentage.
 - Added code import from CSV, TXT and Excel (.xlsx) files.

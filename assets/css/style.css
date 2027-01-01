@@ -206,9 +206,13 @@ ul {
   width: auto;
 }
 
-/* The icon has empty space around it, so pull the button closer to its neighbors. */
 #menu-btn {
-  margin: 0 -12px;
+  margin-right: -12px;
+  background: var(--soft);
+}
+
+#menu-btn:hover {
+  background: var(--soft-hover);
 }
 
 .design-title {
@@ -1189,23 +1193,55 @@ textarea.codes {
   flex: 1;
 }
 
-.summary {
+.notices {
   display: grid;
-  gap: 4px;
-  padding: 16px;
-  font-size: 15px;
-  border-radius: 16px;
+  gap: 8px;
+  padding: 0 24px 24px;
+}
+
+.notices:empty {
+  display: none;
+}
+
+.more {
+  border-top: 1px solid var(--line);
+}
+
+.more-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 20px 24px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.more-toggle:hover {
   background: var(--soft);
 }
 
-.summary span {
-  color: var(--muted);
+.more-toggle:focus-visible {
+  outline-offset: -2px;
+}
+
+.more-toggle .icon {
+  transition: transform 0.15s;
+}
+
+.more-toggle[aria-expanded="true"] .icon {
+  transform: rotate(180deg);
+}
+
+.more-content .section {
+  padding-top: 8px;
+  border-top: 0;
 }
 
 .notice {
   display: flex;
   gap: 8px;
-  margin-top: 8px;
   color: var(--warn);
 }
 
@@ -1673,6 +1709,14 @@ kbd {
   #library,
   .mode-switch {
     padding: 4px 20px 0;
+  }
+
+  .more-toggle {
+    padding: 20px;
+  }
+
+  .notices {
+    padding: 0 20px 20px;
   }
 
   #preview {
