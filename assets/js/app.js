@@ -12,7 +12,6 @@
 
   VG.openHelp = () => byId("help").showModal();
   const initHelp = () => {
-    const dialog = byId("help");
     byId("grabber").textContent = VG.grabberScript;
     byId("copy-grabber").onclick = async () => {
       try {
@@ -24,8 +23,12 @@
       }
       setTimeout(() => (byId("copy-grabber").textContent = "Copy script"), 2000);
     };
-    dialog.onclick = (event) => event.target === dialog && dialog.close();
-    dialog.querySelectorAll("[data-close]").forEach((button) => (button.onclick = () => dialog.close()));
+    for (const box of document.querySelectorAll("dialog")) {
+      box.onclick = (event) => {
+        if (event.target === box) box.close();
+      };
+      box.querySelectorAll("[data-close]").forEach((button) => (button.onclick = () => box.close()));
+    }
   };
 
   /* ---------- Template picker ---------- */

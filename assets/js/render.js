@@ -200,15 +200,5 @@ window.VG = window.VG || {};
     return pages;
   };
 
-  /** Loads the fonts a design uses, so text is measured and printed with the right one. */
-  const loadFonts = (design) => {
-    const wanted = new Set(
-      design.elements
-        .filter(isText)
-        .map((el) => `${el.italic ? "italic " : ""}${el.bold ? 700 : 400} 16px ${fontStack(el.font)}`),
-    );
-    return Promise.allSettled([...wanted].map((font) => document.fonts.load(font, "Aa0₱")));
-  };
-
-  Object.assign(VG, { renderVoucher, renderPages, pageCell, pageLayout, loadFonts, qrContent });
+  Object.assign(VG, { renderVoucher, renderPages, pageCell, pageLayout, qrContent });
 })();

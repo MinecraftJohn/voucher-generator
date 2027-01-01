@@ -27,6 +27,18 @@ window.VG = window.VG || {};
     const problem = findProblem();
     if (problem) return VG.toast(problem);
     await VG.loadFonts(store.design);
+    const missing = VG.missingFonts(store.design);
+    if (missing.length) {
+      drawNotices();
+      return VG.toast(`${missing.join(", ")} isn't loaded, so it prints in another font.`, {
+        label: "Print anyway",
+        run: startPrint,
+      });
+    }
+    await startPrint();
+  };
+
+  const startPrint = async () => {
     fillPrintRoot();
     // Wait for the images, or the first print can come out without the logo.
     const images = new Map([...printRoot.querySelectorAll("img")].map((img) => [img.src, img]));
@@ -62,6 +74,10 @@ window.VG = window.VG || {};
     if (!showsCode) list.push("This design has no voucher code on it.");
     if (elements.some((el) => el.type === "qr" && !VG.qrContent(el, { code: "1", duration: "1", number: "1" })))
       list.push("The QR code isn't set up yet, so it won't be printed.");
+    for (const name of VG.missingFonts(store.design))
+      list.push(
+        `${name} isn't available right now, so another font is used. Check your internet, or pick another one.`,
+      );
     if (isCustom()) {
       const filled = store.items().map((item) => item.code);
       const empty = store.job.vouchers.length - filled.length;

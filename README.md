@@ -16,7 +16,7 @@ It works with Omada Controller and with any other router that gives you voucher 
 ### Features
 
 - **Free placement.** Drag, resize, rotate and layer everything on the voucher, with snapping to keep it tidy. Scroll to zoom in on the details.
-- **Your branding.** Add your logo, images, text, shapes and QR codes, with your own fonts and colors.
+- **Your branding.** Add your logo, images, text, shapes and QR codes, with your own colors and any Google Font or font on your computer.
 - **Any size.** Set the voucher size in inches. Print on long, short, legal, A4, A5 or custom paper.
 - **As many as you want.** Every page is filled with as many vouchers as fit at their exact size.
 - **Bulk or custom.** Print a whole batch with one duration, or give each voucher its own code and duration.
@@ -30,6 +30,7 @@ It works with Omada Controller and with any other router that gives you voucher 
 
 - Clearing your browser data also deletes your saved designs. Export the ones you want to keep.
 - If you add a QR code with your Wi-Fi password, the exported file contains that password.
+- Google Fonts load from Google, so those need the internet, both when you pick one and when you print with it. The five in the list don't.
 - When printing, keep the scale at 100% so vouchers come out at their real size.
 
 ### Running it yourself
@@ -44,6 +45,7 @@ There's nothing to install or build. Download the project and open `index.html`,
 | `assets/js/store.js`, `storage.js` | The open design, undo and saving |
 | `assets/js/render.js` | Draws vouchers and pages, on screen and on paper |
 | `assets/js/editor.js`, `panel.js` | The canvas and its settings |
+| `assets/js/fonts.js`, `google-fonts.js` | Loading and picking fonts, and the list of Google Fonts |
 | `assets/js/print.js`, `codes.js` | The print tab and reading voucher codes |
 | `assets/js/theme.js` | Light and dark themes and the accent color |
 | `assets/js/library.js` | Saved designs and the templates |

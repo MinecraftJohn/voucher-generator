@@ -11,6 +11,7 @@ All notable changes to this project will be documented in this file. Dates are d
 - Added a template button on the Print page. Switch templates without losing your codes, or go to the Library to create one.
 - Added accent colors. Pick one of eight, or any color you like.
 - Added a voucher editor. Move, resize, rotate and layer the code, duration, logo, images, text, shapes and QR codes.
+- Added a font picker with every Google Font and the fonts on your computer. Google Fonts load online when you pick them.
 - Added a Layers panel that lists everything on the voucher, front to back. Drag to reorder, double click to rename, and right click for more options.
 - Added custom voucher sizes in inches, more paper sizes, margins, gaps and cut line styles.
 - Every page now fits as many vouchers as it can at their exact size.

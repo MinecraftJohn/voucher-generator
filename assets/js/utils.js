@@ -117,7 +117,7 @@ window.VG = window.VG || {};
     return close;
   };
 
-  /** Opens a small menu next to a button. Items: { icon, label, hint, current, danger, run },
+  /** Opens a small menu next to a button. Items: { icon, label, style, hint, current, danger, run },
    * { divider }, or { list } for items that scroll when there are many. */
   const menu = (anchor, items, at) => {
     const box = h("div", { class: "menu", role: "menu" });
@@ -145,7 +145,7 @@ window.VG = window.VG || {};
           "button",
           props,
           item.icon ? icon(item.icon) : null,
-          h("span", {}, item.label),
+          h("span", { style: item.style || {} }, item.label),
           item.hint ? h("small", {}, item.hint) : null,
         ),
       );
@@ -163,6 +163,7 @@ window.VG = window.VG || {};
       }
       return true;
     };
+    if (anchor.classList.contains("input")) box.style.width = `${anchor.offsetWidth}px`; // Lines up with its field.
     close = popup(anchor, box, onKeyInside, at);
   };
 

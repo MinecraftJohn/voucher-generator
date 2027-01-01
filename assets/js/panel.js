@@ -149,6 +149,36 @@ window.VG = window.VG || {};
       }, `${id}-${key}`),
   });
 
+  /** Looks like a dropdown. It has a few fonts that are ready to use, and two ways to get more. */
+  const fontField = (id) => {
+    const font = bind(id, "font");
+    const name = h("span", { class: "font-name" });
+    const button = h(
+      "button",
+      { type: "button", class: "input font-button", "aria-haspopup": "menu", "aria-expanded": "false" },
+      name,
+      icon("chevron"),
+    );
+    button.onclick = () =>
+      VG.menu(button, [
+        ...FONTS.filter((item) => item.listed).map((item) => ({
+          label: item.name,
+          style: { "font-family": item.stack },
+          current: item.name === font.get(),
+          run: () => font.set(item.name),
+        })),
+        { divider: true },
+        { icon: "search", label: "Find more on Google Fonts", run: () => VG.openGoogleFonts(font.set) },
+        { icon: "desktop", label: "Load local font", run: () => VG.openLocalFonts(font.set) },
+      ]);
+    track(() => {
+      name.textContent = font.get();
+      name.style.fontFamily = VG.fontStack(font.get());
+      button.setAttribute("aria-label", `Font: ${font.get()}`);
+    });
+    return h("div", { class: "field" }, h("span", { class: "field-label" }, "Font"), button);
+  };
+
   const textSettings = (el) => [
     el.type === "text" &&
       section(
@@ -158,13 +188,7 @@ window.VG = window.VG || {};
       ),
     section(
       "Font",
-      row(
-        selectField("Font", {
-          ...bind(el.id, "font"),
-          options: FONTS.map((font) => ({ value: font.name, label: font.name, style: { "font-family": font.stack } })),
-        }),
-        numberField("Size", { ...bind(el.id, "size"), min: 1, max: 400, step: 0.5, digits: 1, unit: "pt" }),
-      ),
+      fontField(el.id),
       row(
         toggles("Text style", [
           { icon: "bold", label: "Bold", ...bind(el.id, "bold") },
@@ -182,9 +206,11 @@ window.VG = window.VG || {};
       ),
       row(
         colorField("Color", bind(el.id, "color")),
-        numberField("Letter spacing", { ...bind(el.id, "spacing"), min: -5, max: 50, step: 0.25, unit: "pt" }),
+        numberField("Size", { ...bind(el.id, "size"), min: 1, max: 400, step: 0.5, digits: 1, unit: "pt" }),
       ),
-      el.type !== "text" && h("p", { class: "hint" }, "Long text shrinks to stay inside its box."),
+      // Not offered anymore, but designs that already use it need a way to change it.
+      el.spacing !== 0 &&
+        numberField("Letter spacing", { ...bind(el.id, "spacing"), min: -5, max: 50, step: 0.25, unit: "pt" }),
     ),
     section(
       "Background",

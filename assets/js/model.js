@@ -5,26 +5,33 @@ window.VG = window.VG || {};
 (() => {
   const { clamp, uid } = VG;
 
+  /* Fonts that don't need the internet. "bundled" ones are in assets/fonts, the rest come with the computer.
+     The font list only offers the "listed" ones, the others are here for designs that already use them. */
   const FONTS = [
-    { name: "Gabarito", stack: '"Gabarito", "Roboto", "Segoe UI", system-ui, sans-serif' }, // Roboto fills in for ₱
-    { name: "Roboto", stack: '"Roboto", "Segoe UI", system-ui, sans-serif' },
-    { name: "Montserrat", stack: '"Montserrat", sans-serif' },
-    { name: "Poppins", stack: '"Poppins", sans-serif' },
-    { name: "Nunito", stack: '"Nunito", sans-serif' },
-    { name: "Oswald", stack: '"Oswald", sans-serif' },
-    { name: "Bebas Neue", stack: '"Bebas Neue", sans-serif' },
-    { name: "Playfair Display", stack: '"Playfair Display", serif' },
-    { name: "Roboto Mono", stack: '"Roboto Mono", monospace' },
-    { name: "Lobster", stack: '"Lobster", cursive' },
-    { name: "Pacifico", stack: '"Pacifico", cursive' },
-    { name: "Caveat", stack: '"Caveat", cursive' },
-    { name: "Segoe UI", stack: '"Segoe UI", system-ui, sans-serif' },
+    { name: "Segoe UI", stack: '"Segoe UI", system-ui, sans-serif', listed: true },
+    { name: "Poppins", stack: '"Poppins", sans-serif', listed: true, bundled: true },
+    { name: "Times New Roman", stack: '"Times New Roman", Times, serif', listed: true },
+    { name: "Playfair Display", stack: '"Playfair Display", serif', listed: true, bundled: true },
+    { name: "Pacifico", stack: '"Pacifico", cursive', listed: true, bundled: true },
+    { name: "Gabarito", stack: '"Gabarito", "Roboto", "Segoe UI", system-ui, sans-serif', bundled: true }, // Roboto fills in for ₱
+    { name: "Roboto", stack: '"Roboto", "Segoe UI", system-ui, sans-serif', bundled: true },
+    { name: "Montserrat", stack: '"Montserrat", sans-serif', bundled: true },
+    { name: "Nunito", stack: '"Nunito", sans-serif', bundled: true },
+    { name: "Oswald", stack: '"Oswald", sans-serif', bundled: true },
+    { name: "Bebas Neue", stack: '"Bebas Neue", sans-serif', bundled: true },
+    { name: "Roboto Mono", stack: '"Roboto Mono", monospace', bundled: true },
+    { name: "Lobster", stack: '"Lobster", cursive', bundled: true },
+    { name: "Caveat", stack: '"Caveat", cursive', bundled: true },
     { name: "Arial", stack: "Arial, Helvetica, sans-serif" },
     { name: "Georgia", stack: "Georgia, serif" },
-    { name: "Times New Roman", stack: '"Times New Roman", Times, serif' },
     { name: "Courier New", stack: '"Courier New", Courier, monospace' },
   ];
-  const fontStack = (name) => (FONTS.find((font) => font.name === name) || FONTS[0]).stack;
+  const fontStack = (name) => {
+    const known = FONTS.find((font) => font.name === name);
+    return known ? known.stack : `"${name}", "Roboto", "Segoe UI", system-ui, sans-serif`;
+  };
+  /** Font names end up in CSS, so anything that could break out of the quotes is refused. */
+  const isFontName = (name) => typeof name === "string" && /^[^"\\;{}<>\p{Cc}]{1,80}$/u.test(name);
 
   const PAPERS = {
     folio: { label: "Folio / Long (8.5 × 13 in)", w: 8.5, h: 13 },
@@ -76,7 +83,7 @@ window.VG = window.VG || {};
     name: ["", str(60)], // What the user calls it in the Layers panel. Empty means a name based on the type.
   };
   const TEXT = {
-    font: ["Gabarito", oneOf(...FONTS.map((font) => font.name))],
+    font: ["Gabarito", (v) => (isFontName(v) ? v : undefined)],
     size: [10, num(1, 400)],
     bold: [false, bool],
     italic: [false, bool],
@@ -229,6 +236,7 @@ window.VG = window.VG || {};
   Object.assign(VG, {
     FONTS,
     fontStack,
+    isFontName,
     PAPERS,
     BUILTIN_IMAGES,
     LIMITS,
