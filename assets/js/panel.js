@@ -118,7 +118,7 @@ window.VG = window.VG || {};
   };
 
   const section = (title, ...children) => h("section", { class: "section" }, title && h("h2", {}, title), children);
-  const row = (...children) => h("div", { class: "row" }, children);
+  const row = (...children) => h("div", { class: "row" }, children.filter(Boolean));
   const pill = (iconName, label, onClick, className = "") =>
     h("button", { type: "button", class: `btn ${className}`, onclick: onClick }, iconName && icon(iconName), label);
 
@@ -248,17 +248,29 @@ window.VG = window.VG || {};
     ),
   ];
 
-  const shapeSettings = (el) => [
-    section(
-      "Shape",
-      colorField("Fill", { ...bind(el.id, "fill"), optional: true }),
-      row(
+  const shapeSettings = (el) => {
+    const sides = bind(el.id, "sides");
+    return [
+      section(
+        "Shape",
+        colorField("Fill", { ...bind(el.id, "fill"), optional: true }),
         colorField("Outline", { ...bind(el.id, "stroke"), optional: true, fallback: "#111111" }),
-        numberField("Thickness", { ...bind(el.id, "strokeWidth"), min: 0.1, max: 50, step: 0.25, unit: "pt" }),
+        row(
+          numberField("Thickness", { ...bind(el.id, "strokeWidth"), min: 0.1, max: 50, step: 0.25, unit: "pt" }),
+          el.kind !== "ellipse" && numberField("Corners", { ...bind(el.id, "radius"), min: 0, max: 14, unit: "in" }),
+        ),
+        el.kind === "polygon" &&
+          numberField("Sides", {
+            get: sides.get,
+            set: (value) => sides.set(Math.round(value)),
+            min: 3,
+            max: 12,
+            step: 1,
+            digits: 0,
+          }),
       ),
-      el.kind === "rect" && numberField("Corners", { ...bind(el.id, "radius"), min: 0, max: 14, unit: "in" }),
-    ),
-  ];
+    ];
+  };
 
   const qrSettings = (el) => {
     const mode = bind(el.id, "mode");
@@ -387,7 +399,7 @@ window.VG = window.VG || {};
     const el = store.design.elements.find((item) => item.id === id);
     const button = layerButton(id);
     if (!el || !button) return;
-    const before = VG.editor.label(el);
+    const before = VG.layerNames(store.design.elements).get(id);
     const input = h("input", {
       type: "text",
       class: "layer-name",
@@ -406,7 +418,12 @@ window.VG = window.VG || {};
       if (save && name !== before) {
         store.update((design) => {
           const target = design.elements.find((item) => item.id === id);
-          if (target) target.name = name;
+          if (!target) return;
+          target.name = name;
+          VG.nameElements(
+            [target],
+            design.elements.filter((item) => item.id !== id),
+          );
         });
       }
       layersShown = "";
@@ -420,7 +437,7 @@ window.VG = window.VG || {};
       finish(event.key === "Enter");
       layerButton(id)?.focus();
     };
-    button.replaceWith(h("span", { class: "layer" }, icon(TYPE_INFO[el.type].icon), input));
+    button.replaceWith(h("span", { class: "layer" }, icon(VG.layerInfo(el).icon), input));
     input.focus();
     input.select();
   };
@@ -549,10 +566,11 @@ window.VG = window.VG || {};
   /** Everything on the voucher, front to back. Click one to select it, Shift + click to select several. */
   const drawLayers = () => {
     if (!store.design || store.view !== "design" || renaming) return;
+    const names = VG.layerNames(store.design.elements);
     const layers = [...store.design.elements].reverse().map((el) => ({
       id: el.id,
-      icon: TYPE_INFO[el.type].icon,
-      label: VG.editor.label(el),
+      icon: VG.layerInfo(el).icon,
+      label: names.get(el.id),
       locked: el.locked,
       selected: store.selection.includes(el.id),
     }));

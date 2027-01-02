@@ -53,6 +53,12 @@ window.VG = window.VG || {};
     shape: { label: "Shape", icon: "shapes" },
     qr: { label: "QR code", icon: "qr" },
   };
+  const SHAPES = {
+    rect: { label: "Rectangle", icon: "square" },
+    ellipse: { label: "Ellipse", icon: "circle" },
+    polygon: { label: "Polygon", icon: "polygon" },
+  };
+  const layerInfo = (el) => (el.type === "shape" ? SHAPES[el.kind] : TYPE_INFO[el.type]);
 
   /* Each field: [default, check]. The check returns a safe value, or undefined to use the default. */
   const num = (min, max) => (v) => (typeof v === "number" && Number.isFinite(v) ? clamp(v, min, max) : undefined);
@@ -73,7 +79,7 @@ window.VG = window.VG || {};
     rot: [0, num(-360, 360)],
     opacity: [1, num(0, 1)],
     locked: [false, bool],
-    name: ["", str(60)], // What the user calls it in the Layers panel. Empty means a name based on the type.
+    name: ["", str(60)], // For the Layers panel. Only text can go without one, it shows its content instead.
   };
   const TEXT = {
     font: ["Gabarito", (v) => (isFontName(v) ? v : undefined)],
@@ -99,7 +105,8 @@ window.VG = window.VG || {};
     },
     shape: {
       ...COMMON,
-      kind: ["rect", oneOf("rect", "ellipse")],
+      kind: ["rect", oneOf(...Object.keys(SHAPES))],
+      sides: [5, (v) => num(3, 12)(Math.round(v))],
       fill: ["#075dce", colorOrNone],
       stroke: [null, colorOrNone],
       strokeWidth: [1, num(0.1, 50)],
@@ -138,13 +145,52 @@ window.VG = window.VG || {};
 
   const makeElement = (type, props) => ({ id: uid(), type, ...clean(FIELDS[type], props) });
 
+  /* ---------- Layer names ---------- */
+
+  /** Adds a number when the name is taken: Rectangle, Rectangle 2, Rectangle 3. */
+  const uniqueName = (name, taken) => {
+    if (!taken.has(name)) return name;
+    const base = name.replace(/ \d+$/, "").slice(0, 55);
+    let number = 2;
+    while (taken.has(`${base} ${number}`)) number++;
+    return `${base} ${number}`;
+  };
+
+  /** What every layer is called, by id. Text without a name shows its first line. */
+  const layerNames = (elements) => {
+    const names = new Map(elements.filter((el) => el.name).map((el) => [el.id, el.name]));
+    const taken = new Set(names.values());
+    // Ids end with the time they were made, so the oldest text keeps its name when layers move.
+    const age = (el) => el.id.slice(-8) + el.id;
+    const unnamed = elements.filter((el) => !el.name).sort((a, b) => (age(a) < age(b) ? -1 : 1));
+    for (const el of unnamed) {
+      const text =
+        el.type === "text" ? el.text.trim().split("\n")[0].slice(0, 40) || "Empty text" : layerInfo(el).label;
+      const name = uniqueName(text, taken);
+      names.set(el.id, name);
+      taken.add(name);
+    }
+    return names;
+  };
+
+  /** Gives new or renamed elements a name that no other layer has. Text stays unnamed until the user names it. */
+  const nameElements = (added, existing = []) => {
+    const taken = new Set(layerNames(existing).values());
+    for (const el of added) {
+      if (!el.name && el.type === "text") continue;
+      el.name = uniqueName(el.name || layerInfo(el).label, taken);
+      taken.add(el.name);
+    }
+    return added;
+  };
+
   const SAFE_ASSET = /^data:image\/(png|jpeg|gif|webp|svg\+xml);base64,[a-z0-9+/=]+$/i;
 
-  /** Turns anything (a saved design, an imported file) into a valid design. Unknown data is dropped. */
   /** All caps used to be a font setting. Text that had it keeps its look, codes go back to how they were typed. */
   const withoutCaps = (el) =>
     el.caps === true && typeof el.text === "string" ? { ...el, text: el.text.toUpperCase() } : el;
 
+  /** Turns anything (a saved design, an imported file) into a valid design. Unknown data is dropped. */
   const normalize = (raw) => {
     const source = raw && typeof raw === "object" ? raw : {};
     const assets = {};
@@ -156,6 +202,7 @@ window.VG = window.VG || {};
       .filter((el) => el && Object.hasOwn(FIELDS, el.type))
       .map((el) => makeElement(el.type, withoutCaps(el)))
       .filter((el) => el.type !== "image" || BUILTIN_IMAGES[el.asset] || assets[el.asset]);
+    nameElements(elements);
     const page = clean(PAGE, source.page);
     return {
       id: typeof source.id === "string" && source.id ? source.id.slice(0, 60) : uid(),
@@ -233,6 +280,10 @@ window.VG = window.VG || {};
     BUILTIN_IMAGES,
     LIMITS,
     TYPE_INFO,
+    SHAPES,
+    layerInfo,
+    layerNames,
+    nameElements,
     TEMPLATES,
     isText,
     makeElement,

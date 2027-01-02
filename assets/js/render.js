@@ -3,7 +3,7 @@
 window.VG = window.VG || {};
 
 (() => {
-  const { h, SVG_NS, PAPERS, BUILTIN_IMAGES, fontStack, isText } = VG;
+  const { h, SVG_NS, PAPERS, BUILTIN_IMAGES, fontStack, isText, clamp } = VG;
 
   const inches = (value) => `calc(var(--u) * ${value})`;
   const points = (value) => `calc(var(--u) * ${value / 72})`;
@@ -88,6 +88,86 @@ window.VG = window.VG || {};
     return svg;
   };
 
+  /**
+   * Draws a polygon that fills its box. The points are moved inward by half the outline,
+   * so the outline stays inside the box like it does on the other shapes.
+   */
+  const drawPolygon = (el) => {
+    const w = el.w * 72;
+    const height = el.h * 72;
+    const raw = Array.from({ length: el.sides }, (_, i) => {
+      const angle = (i / el.sides) * Math.PI * 2;
+      return { x: Math.sin(angle), y: -Math.cos(angle) };
+    });
+    const scale = (key, size) => {
+      const values = raw.map((point) => point[key]);
+      const min = Math.min(...values);
+      const range = Math.max(...values) - min;
+      raw.forEach((point) => (point[key] = ((point[key] - min) / range) * size));
+    };
+    scale("x", w);
+    scale("y", height);
+
+    const around = (list, i) => list[(i + list.length) % list.length];
+    // Every side as a line: a point on it, its direction, and the direction that points inside.
+    const sides = raw.map((from, i) => {
+      const to = around(raw, i + 1);
+      const length = Math.hypot(to.x - from.x, to.y - from.y);
+      const dx = (to.x - from.x) / length;
+      const dy = (to.y - from.y) / length;
+      return { x: from.x, y: from.y, dx, dy, nx: -dy, ny: dx };
+    });
+    const center = {
+      x: raw.reduce((sum, point) => sum + point.x, 0) / el.sides,
+      y: raw.reduce((sum, point) => sum + point.y, 0) / el.sides,
+    };
+    const deepest = Math.min(...sides.map((s) => (center.x - s.x) * s.nx + (center.y - s.y) * s.ny));
+    const inset = el.stroke ? Math.min(el.strokeWidth / 2, deepest * 0.49) : 0;
+    const points = sides.map((side, i) => {
+      const before = around(sides, i - 1);
+      const ax = before.x + before.nx * inset;
+      const ay = before.y + before.ny * inset;
+      const bx = side.x + side.nx * inset;
+      const by = side.y + side.ny * inset;
+      const along = ((bx - ax) * side.dy - (by - ay) * side.dx) / (before.dx * side.dy - before.dy * side.dx);
+      return { x: ax + before.dx * along, y: ay + before.dy * along };
+    });
+
+    const wanted = Math.max(0, el.radius * 72 - inset);
+    const steps = points.map((point, i) => {
+      const before = around(sides, i - 1);
+      const after = sides[i];
+      const previous = around(points, i - 1);
+      const next = around(points, i + 1);
+      const room =
+        Math.min(
+          Math.hypot(point.x - previous.x, point.y - previous.y),
+          Math.hypot(next.x - point.x, next.y - point.y),
+        ) / 2;
+      const turn = Math.tan(Math.acos(clamp(before.dx * after.dx + before.dy * after.dy, -1, 1)) / 2);
+      const cut = Math.min(wanted * turn, room);
+      const start = `${point.x - before.dx * cut} ${point.y - before.dy * cut}`;
+      if (!cut) return start;
+      const radius = cut / turn;
+      return `${start}A${radius} ${radius} 0 0 1 ${point.x + after.dx * cut} ${point.y + after.dy * cut}`;
+    });
+
+    const svg = document.createElementNS(SVG_NS, "svg");
+    const path = document.createElementNS(SVG_NS, "path");
+    svg.setAttribute("viewBox", `0 0 ${w} ${height}`);
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.style.overflow = "visible"; // Keeps the corners from being cut off by a pixel.
+    path.setAttribute("d", `M${steps.join("L")}Z`);
+    path.setAttribute("fill", el.fill || "none");
+    if (el.stroke) {
+      path.setAttribute("stroke", el.stroke);
+      path.setAttribute("stroke-width", inset * 2);
+      path.setAttribute("stroke-miterlimit", "100");
+    }
+    svg.append(path);
+    return svg;
+  };
+
   const renderElement = (el, data, { assets, editing }) => {
     const box = h("div", {
       class: `v-el v-${el.type}`,
@@ -122,6 +202,8 @@ window.VG = window.VG || {};
     } else if (el.type === "image") {
       const css = { "object-fit": el.fit, "border-radius": inches(el.radius) };
       box.append(h("img", { src: assetUrl(el.asset, assets), alt: "", draggable: "false", style: css }));
+    } else if (el.type === "shape" && el.kind === "polygon") {
+      box.append(drawPolygon(el));
     } else if (el.type === "shape") {
       box.style.background = el.fill || "transparent";
       box.style.borderRadius = el.kind === "ellipse" ? "50%" : inches(el.radius);

@@ -2,7 +2,7 @@
 window.VG = window.VG || {};
 
 (() => {
-  const { h, icon, store, clamp, round, isText, makeElement, uid, LIMITS, TYPE_INFO } = VG;
+  const { h, icon, store, clamp, round, isText, makeElement, uid, LIMITS, SHAPES } = VG;
   const SAMPLE_CODE = "482915";
   const CLIPBOARD_MARK = "Copied from Voucher Generator";
   const ACTUAL_SIZE = 96; // pixels per inch at 100%
@@ -412,6 +412,7 @@ window.VG = window.VG || {};
     const el = makeElement(type, { ...sizes[type], ...props });
     if (props.x === undefined) el.x = round((w - el.w) / 2);
     if (props.y === undefined) el.y = round((height - el.h) / 2);
+    VG.nameElements([el], store.design.elements);
     store.update((design) => design.elements.push(el));
     store.select(el.id);
     return el;
@@ -484,6 +485,7 @@ window.VG = window.VG || {};
     if (!elements.length) return;
     const copies = elements.map((el) => ({ ...el, id: uid(), locked: false, x: el.x + 0.08, y: el.y + 0.08 }));
     copies.forEach(keepReachable);
+    VG.nameElements(copies, store.design.elements);
     store.update((design) => design.elements.push(...copies));
     store.select(copies.map((el) => el.id));
   };
@@ -675,9 +677,9 @@ window.VG = window.VG || {};
 
     const shapeMenu = (event) =>
       VG.menu(event.currentTarget, [
-        { icon: "square", label: "Rectangle", run: () => add("shape", { kind: "rect" }) },
-        { icon: "circle", label: "Circle", run: () => add("shape", { kind: "ellipse", w: 0.4, h: 0.4 }) },
-        { icon: "line", label: "Line", run: () => add("shape", { kind: "rect", h: 0.02, fill: "#111111" }) },
+        { ...SHAPES.rect, run: () => add("shape", { kind: "rect" }) },
+        { ...SHAPES.ellipse, run: () => add("shape", { kind: "ellipse", w: 0.4, h: 0.4 }) },
+        { ...SHAPES.polygon, run: () => add("shape", { kind: "polygon", w: 0.4, h: 0.4 }) },
       ]);
     const tool = (name, label, run) =>
       h(
@@ -689,12 +691,12 @@ window.VG = window.VG || {};
     const tools = h(
       "div",
       { class: "tools", role: "toolbar", "aria-label": "Add to voucher" },
-      tool("code", "Code", () => add("code")),
-      tool("clock", "Duration", () => add("duration")),
+      tool("shapes", "Shape", shapeMenu),
       tool("text", "Text", () => add("text")),
       tool("imageAdd", "Image", () => chooseImage()),
-      tool("shapes", "Shape", shapeMenu),
       tool("qr", "QR", () => add("qr")),
+      tool("clock", "Duration", () => add("duration")),
+      tool("code", "Code", () => add("code")),
     );
 
     zoomBar = buildZoomBar();
@@ -757,8 +759,6 @@ window.VG = window.VG || {};
     align,
     draw,
     finishTextEdit,
-    label: (el) =>
-      el.name || (el.type === "text" ? el.text.split("\n")[0].slice(0, 40) || "Empty text" : TYPE_INFO[el.type].label),
   });
   VG.editor = editor;
 })();
