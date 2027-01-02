@@ -1287,6 +1287,13 @@ textarea.codes {
   color: var(--muted);
 }
 
+.unit-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+}
+
 .code-status > :first-child {
   flex: 1;
 }

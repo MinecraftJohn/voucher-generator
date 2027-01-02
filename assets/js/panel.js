@@ -114,7 +114,7 @@ window.VG = window.VG || {};
       h(
         "button",
         { type: "button", title: item.label, "aria-label": item.label, onclick: () => item.set(!item.get()) },
-        icon(item.icon),
+        item.icon ? icon(item.icon) : item.text,
       ),
     );
     track(() => buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(items[i].get()))));
@@ -126,7 +126,7 @@ window.VG = window.VG || {};
   const pill = (iconName, label, onClick, className = "") =>
     h("button", { type: "button", class: `btn ${className}`, onclick: onClick }, iconName && icon(iconName), label);
 
-  VG.fields = { labelled, numberField, textField, selectField, colorField, segmented, section, row, pill };
+  VG.fields = { labelled, numberField, textField, selectField, colorField, segmented, toggles, section, row, pill };
   /** What a button or field is called, to find it again after its panel was rebuilt. */
   const nameOf = (control) =>
     control.getAttribute("aria-label") ||
@@ -141,12 +141,12 @@ window.VG = window.VG || {};
     const outer = syncs;
     syncs = [];
     const { scrollTop } = root;
+    const sameName = (name) =>
+      [...root.querySelectorAll("button, input, select, textarea")].filter((control) => nameOf(control) === name);
     const focused = root.contains(document.activeElement) && nameOf(document.activeElement);
+    const position = focused && sameName(focused).indexOf(document.activeElement);
     root.replaceChildren(...build().filter(Boolean));
-    if (focused) {
-      const controls = [...root.querySelectorAll("button, input, select, textarea")];
-      controls.find((control) => nameOf(control) === focused)?.focus({ preventScroll: true });
-    }
+    if (focused) sameName(focused)[position]?.focus({ preventScroll: true });
     root.scrollTop = scrollTop;
     const own = syncs;
     syncs = outer;
@@ -211,6 +211,18 @@ window.VG = window.VG || {};
           { class: "hint" },
           "Tip: {code}, {wifi}, {duration}, {price}, {limit}, {validity} and {number} get filled in on every voucher.",
         ),
+      ),
+    el.type === "duration" &&
+      section(
+        "Duration",
+        segmented("Duration style", {
+          ...bind(el.id, "style"),
+          options: Object.entries(VG.DURATION_STYLES).map(([value, { label, example }]) => ({
+            value,
+            label,
+            title: `Like ${example}`,
+          })),
+        }),
       ),
     section(
       "Font",

@@ -104,7 +104,7 @@ window.VG = window.VG || {};
   const FIELDS = {
     code: { ...COMMON, ...TEXT },
     ssid: { ...COMMON, ...TEXT },
-    duration: { ...COMMON, ...TEXT },
+    duration: { ...COMMON, ...TEXT, style: ["letter", oneOf("full", "short", "letter")] },
     price: { ...COMMON, ...TEXT },
     limit: { ...COMMON, ...TEXT },
     validity: { ...COMMON, ...TEXT },

@@ -71,7 +71,7 @@ window.VG = window.VG || {};
     }
     box.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(close, action ? 7000 : 3500);
+    toastTimer = setTimeout(close, action || message.length > 60 ? 7000 : 3500);
   };
 
   let closeOpenPopup = null;

@@ -2,9 +2,9 @@
 window.VG = window.VG || {};
 
 (() => {
-  const { h, icon, iconButton, store, storage, debounce, plural, parseCodes, PAPERS, UNITS, infoText } = VG;
+  const { h, icon, iconButton, store, storage, debounce, plural, parseCodes, PAPERS, UNITS, WEEK, infoText } = VG;
   const { SAMPLE_CODE } = VG;
-  const { numberField, textField, selectField, colorField, segmented, section, row, pill } = VG.fields;
+  const { numberField, textField, selectField, colorField, segmented, toggles, section, row, pill } = VG.fields;
 
   let panel, preview, notices, printRoot;
   let showMore = false;
@@ -50,7 +50,7 @@ window.VG = window.VG || {};
     ssid: "Type the Wi-Fi name",
     duration: "Set the duration",
     price: "Set the price",
-    validity: "Pick the end date",
+    validity: "Set the validity",
   };
   /** The reason printing can't start yet, or null when everything is ready. */
   const findProblem = () => {
@@ -267,6 +267,67 @@ window.VG = window.VG || {};
     );
   };
 
+  /** One row per unit, so a duration can be something like 1 hour 30 minutes. */
+  const durationFields = (entry, save, count) => {
+    const used = [entry.unit, ...entry.more.map((part) => part.unit)];
+    const free = UNITS.filter((unit) => !used.includes(unit));
+    const units = (current) =>
+      UNITS.filter((unit) => unit === current || free.includes(unit)).map((unit) => ({
+        value: unit,
+        label: `${unit}s`,
+      }));
+    const change = (changes) => {
+      save(changes);
+      buildPanel();
+    };
+    const changePart = (index, changes) => entry.more.map((part, i) => (i === index ? { ...part, ...changes } : part));
+    const link = (label, run) => h("button", { type: "button", class: "link", onclick: run }, label);
+
+    const first = row(
+      entry.unit === "custom"
+        ? textField("Duration", {
+            get: () => entry.custom,
+            set: (custom) => save({ custom }),
+            placeholder: "3 Hours",
+            maxlength: 200,
+          })
+        : numberField("Duration", count("amount")),
+      selectField("Unit", {
+        get: () => entry.unit,
+        set: (unit) => change(unit === "custom" ? { unit, more: [] } : { unit }),
+        options: [...units(entry.unit), { value: "custom", label: "Custom text" }],
+      }),
+    );
+    if (entry.unit === "custom") return first;
+    const others = entry.more.map((part, i) =>
+      row(
+        numberField("And", {
+          ...count("amount"),
+          get: () => entry.more[i]?.amount ?? 1, // Gone for a moment when this row is being removed.
+          set: (amount) => save({ more: changePart(i, { amount: Math.round(amount) }) }),
+        }),
+        selectField("Unit", {
+          get: () => entry.more[i]?.unit,
+          set: (unit) => change({ more: changePart(i, { unit }) }),
+          options: units(part.unit),
+        }),
+      ),
+    );
+    // The next smaller unit is the most likely one: hours go with minutes.
+    const last = UNITS.indexOf(used.at(-1));
+    const next = free.filter((unit) => UNITS.indexOf(unit) < last).at(-1) || free[0];
+    return [
+      first,
+      ...others,
+      h(
+        "div",
+        { class: "unit-links" },
+        next && link("Add another unit", () => change({ more: [...entry.more, { amount: 1, unit: next }] })),
+        entry.more.length > 0 && link("Remove last", () => change({ more: entry.more.slice(0, -1) })),
+      ),
+    ];
+  };
+
   /** Fields for the info that's on the design, for the whole batch or for one custom voucher. */
   const infoFields = (entry, save) => {
     const field = (key) => ({ get: () => entry[key], set: (value) => save({ [key]: value }) });
@@ -299,19 +360,7 @@ window.VG = window.VG || {};
           },
           maxlength: 64,
         }),
-      duration: () =>
-        row(
-          entry.unit === "custom"
-            ? textField("Duration", { ...field("custom"), placeholder: "3 Hours" })
-            : numberField("Duration", count("amount")),
-          selectField("Unit", {
-            ...choice("unit"),
-            options: [
-              ...UNITS.map((unit) => ({ value: unit, label: `${unit}s` })),
-              { value: "custom", label: "Custom text" },
-            ],
-          }),
-        ),
+      duration: () => durationFields(entry, save, count),
       price: () =>
         row(
           textField("Price", { ...field("price"), type: "number", min: 0, step: "any", inputmode: "decimal" }),
@@ -346,13 +395,36 @@ window.VG = window.VG || {};
             options: [
               { value: "permanent", label: "Permanent" },
               { value: "until", label: "Until a date" },
+              { value: "scheduled", label: "Scheduled" },
+              { value: "custom", label: "Custom text" },
             ],
           }),
           entry.validity === "until" &&
             textField("End date", { ...field("validUntil"), type: "date", max: "9999-12-31" }),
+          entry.validity === "custom" && textField("Text", { ...field("validText"), maxlength: 200 }),
         ),
     };
-    return VG.usedInfo(store.design).map((key) => fields[key]());
+    const schedule = () => [
+      toggles(
+        "Days",
+        WEEK.map((day) => ({
+          label: day,
+          text: day.slice(0, 2),
+          get: () => entry.validDays.includes(day),
+          set: (on) =>
+            save({ validDays: WEEK.filter((other) => (other === day ? on : entry.validDays.includes(other))) }),
+        })),
+      ),
+      row(
+        textField("From", { ...field("validFrom"), type: "time" }),
+        textField("To", { ...field("validTo"), type: "time" }),
+      ),
+    ];
+    const shown = VG.usedInfo(store.design).map((key) => [
+      fields[key](),
+      key === "validity" && entry.validity === "scheduled" && schedule(),
+    ]);
+    return shown.flat(2);
   };
   const bulkInfoSection = () => {
     const fields = infoFields(store.job, store.setJob);

@@ -170,6 +170,8 @@
       : designs.find((design) => design.id === lastId) || designs[0];
     await store.openDesign(last || VG.fromTemplate());
     store.setView("print");
+    VG.openHandoff();
+    addEventListener("hashchange", VG.openHandoff);
 
     addEventListener("pagehide", store.saveNow);
     document.addEventListener("visibilitychange", () => document.hidden && store.saveNow());

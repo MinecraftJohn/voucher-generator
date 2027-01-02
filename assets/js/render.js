@@ -33,6 +33,7 @@ window.VG = window.VG || {};
 
   const textOf = (el, data) => {
     if (el.type === "text") return fillTokens(el.text, data);
+    if (el.type === "duration") return data.durations[el.style];
     return data[el.type] ?? "";
   };
 
