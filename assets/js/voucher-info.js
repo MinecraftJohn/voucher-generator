@@ -5,6 +5,14 @@ window.VG = window.VG || {};
 (() => {
   const { storage } = VG;
   const UNITS = ["Minute", "Hour", "Day", "Week", "Month"];
+  /* How the units are printed: for one, and for more than one. */
+  const SHORT_UNITS = {
+    Minute: ["min", "min"],
+    Hour: ["hr", "hrs"],
+    Day: ["d", "d"],
+    Week: ["wk", "wks"],
+    Month: ["mo", "mos"],
+  };
   const INFO = ["ssid", "duration", "price", "limit", "validity"];
   const LOCALE = navigator.language || "en-US";
 
@@ -65,7 +73,7 @@ window.VG = window.VG || {};
     ssid: ({ ssid }) => ssid.trim(),
     duration: ({ amount, unit, custom }) => {
       if (unit === "custom") return custom.trim();
-      return amount > 0 ? `${amount} ${unit}${amount === 1 ? "" : "s"}` : "";
+      return amount > 0 ? `${amount} ${SHORT_UNITS[unit][amount === 1 ? 0 : 1]}` : "";
     },
     price: ({ price, currency }) => (isPrice(price) ? formatPrice(Number(price), currency) : ""),
     limit: ({ limit, limitCount }) =>
@@ -82,7 +90,7 @@ window.VG = window.VG || {};
   /** Like infoText, with examples for whatever is still empty. */
   const sampleInfo = (entry) => {
     const currency = entry?.currency || startCurrency();
-    const samples = { ssid: "Wi-Fi Name", duration: "1 Day", price: formatPrice(10, currency), limit: "Unlimited" };
+    const samples = { ssid: "Wi-Fi Name", duration: "1 d", price: formatPrice(10, currency), limit: "Unlimited" };
     const text = entry ? infoText(entry) : {};
     return Object.fromEntries(INFO.map((key) => [key, text[key] || samples[key] || "Permanent"]));
   };

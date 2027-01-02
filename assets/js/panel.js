@@ -324,10 +324,8 @@ window.VG = window.VG || {};
       ),
       section(
         "Colors",
-        row(
-          colorField("Code", bind(el.id, "color")),
-          colorField("Background", { ...bind(el.id, "fill"), optional: true }),
-        ),
+        colorField("Code", bind(el.id, "color")),
+        colorField("Background", { ...bind(el.id, "fill"), optional: true }),
       ),
     ];
   };
