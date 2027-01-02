@@ -575,6 +575,11 @@ textarea.input {
   color: var(--muted);
 }
 
+.color-field.off {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
 .input.color {
   gap: 12px;
   padding: 0 10px 0 14px;

@@ -58,7 +58,7 @@ window.VG = window.VG || {};
   };
 
   /** A color swatch with a hex box. With "optional", the color can also be turned off. */
-  const colorField = (label, { get, set, optional, fallback = "#ffffff" }) => {
+  const colorField = (label, { get, set, optional, fallback = "#ffffff", isOff }) => {
     const picker = h("input", { type: "color", "aria-label": label });
     const hex = h("input", { type: "text", maxlength: 7, spellcheck: "false", "aria-label": `${label} hex code` });
     const clear = optional && iconButton("close", `Remove ${label.toLowerCase()}`, () => set(null), "small");
@@ -76,14 +76,18 @@ window.VG = window.VG || {};
       swatch.style.setProperty("--swatch", value || "transparent");
       if (document.activeElement !== hex) hex.value = value || "None";
       if (clear) clear.hidden = !value;
+      // Grayed out instead of hidden, so the fields around it don't move.
+      picker.disabled = hex.disabled = Boolean(isOff?.());
+      field.classList.toggle("off", picker.disabled);
     };
-    track(show);
-    return h(
+    const field = h(
       "div",
       { class: "field color-field" },
       h("span", { class: "field-label" }, label),
       h("span", { class: "input color" }, swatch, hex, clear),
     );
+    track(show);
+    return field;
   };
 
   const segmented = (label, { get, set, options }) => {
@@ -123,11 +127,27 @@ window.VG = window.VG || {};
     h("button", { type: "button", class: `btn ${className}`, onclick: onClick }, iconName && icon(iconName), label);
 
   VG.fields = { labelled, numberField, textField, selectField, colorField, segmented, section, row, pill };
-  /** Builds a panel with its own set of fields and returns a function that refreshes them. */
+  /** What a button or field is called, to find it again after its panel was rebuilt. */
+  const nameOf = (control) =>
+    control.getAttribute("aria-label") ||
+    control.closest("label")?.querySelector(".field-label").textContent ||
+    control.textContent;
+
+  /**
+   * Builds a panel with its own set of fields and returns a function that refreshes them.
+   * Replacing everything would make the panel lose its scroll position and the focus, so both are put back.
+   */
   VG.buildFields = (root, build) => {
     const outer = syncs;
     syncs = [];
+    const { scrollTop } = root;
+    const focused = root.contains(document.activeElement) && nameOf(document.activeElement);
     root.replaceChildren(...build().filter(Boolean));
+    if (focused) {
+      const controls = [...root.querySelectorAll("button, input, select, textarea")];
+      controls.find((control) => nameOf(control) === focused)?.focus({ preventScroll: true });
+    }
+    root.scrollTop = scrollTop;
     const own = syncs;
     syncs = outer;
     return () => own.forEach((sync) => sync());

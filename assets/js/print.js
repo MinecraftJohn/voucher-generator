@@ -504,14 +504,14 @@ window.VG = window.VG || {};
         section(
           "Cutting guide lines",
           segmented("Cutting guide lines", {
-            ...page("cut", buildPanel),
+            ...page("cut"),
             options: [
               { value: "none", label: "None" },
               { value: "solid", label: "Solid" },
               { value: "dashed", label: "Dashed" },
             ],
           }),
-          store.design.page.cut !== "none" && colorField("Line color", page("cutColor")),
+          colorField("Line color", { ...page("cutColor"), isOff: () => store.design.page.cut === "none" }),
         ),
         section(
           "Page",
