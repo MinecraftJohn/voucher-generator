@@ -20,7 +20,6 @@ window.VG = window.VG || {};
     { value: "#c2500a", label: "Orange" },
     { value: "#1b7f45", label: "Green" },
     { value: "#0b7a80", label: "Teal" },
-    { value: "#5b6470", label: "Gray" },
   ];
 
   /* ---------- Color math ---------- */
@@ -42,6 +41,11 @@ window.VG = window.VG || {};
     const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
     return (light + 0.05) / (dark + 0.05);
   };
+  /** White or near black, whichever is easier to read on this color. */
+  const labelOn = (fill) => {
+    const white = contrast("#ffffff", fill);
+    return white >= 4.5 || white > contrast("#14171a", fill) ? "#ffffff" : "#14171a";
+  };
   /** Moves a color toward black or white until it stands out enough from the background. */
   const readable = (color, background, wanted, toward) => {
     let result = color;
@@ -60,11 +64,11 @@ window.VG = window.VG || {};
     ];
     for (const { name, background, surface, toward } of modes) {
       const fill = readable(color, background, 1.8, toward);
-      const onFill = contrast("#ffffff", fill) >= 4.5 || contrast("#ffffff", fill) > contrast("#14171a", fill);
+      const onFill = labelOn(fill);
       shades[`--accent-${name}`] = fill;
       // Hovering moves away from the label color, so the label only gets easier to read.
-      shades[`--accent-hover-${name}`] = mix(fill, onFill ? "#000000" : "#ffffff", 0.14);
-      shades[`--on-accent-${name}`] = onFill ? "#ffffff" : "#14171a";
+      shades[`--accent-hover-${name}`] = mix(fill, onFill === "#ffffff" ? "#000000" : "#ffffff", 0.14);
+      shades[`--on-accent-${name}`] = onFill;
       shades[`--accent-text-${name}`] = readable(color, surface, 4.5, toward);
     }
     return shades;
@@ -128,10 +132,15 @@ window.VG = window.VG || {};
         icon("check"),
       ),
     );
-    const picker = h("input", { type: "color", "aria-label": "Custom accent color" });
-    const custom = h("span", { class: "swatch" }, picker);
-    const code = h("span", { class: "accent-code" });
-    picker.oninput = () => pick(() => applyAccent(picker.value));
+    // The last circle opens the color picker. It takes on the custom color while that's in use.
+    const picker = h("input", { type: "color", oninput: () => pick(() => applyAccent(picker.value)) });
+    const custom = h(
+      "label",
+      { class: "accent custom", title: "Custom color" },
+      icon("eyedropper"),
+      icon("check"),
+      picker,
+    );
 
     const pick = (change) => {
       change();
@@ -142,9 +151,12 @@ window.VG = window.VG || {};
         button.setAttribute("aria-pressed", String(THEMES[i].value === currentTheme())),
       );
       swatches.forEach((button, i) => button.setAttribute("aria-pressed", String(ACCENTS[i].value === accent)));
+      const isCustom = !ACCENTS.some(({ value }) => value === accent);
+      custom.classList.toggle("active", isCustom);
+      custom.style.setProperty("--swatch", isCustom ? accent : "");
+      custom.style.setProperty("--on-swatch", isCustom ? labelOn(accent) : "");
       picker.value = accent;
-      custom.style.setProperty("--swatch", accent);
-      code.textContent = accent;
+      picker.setAttribute("aria-label", isCustom ? `Custom accent color, now ${accent}` : "Custom accent color");
     };
     refresh();
 
@@ -154,8 +166,7 @@ window.VG = window.VG || {};
       h("h2", {}, "Theme"),
       h("div", { class: "segmented", role: "group", "aria-label": "Theme" }, themeButtons),
       h("h2", {}, "Accent color"),
-      h("div", { class: "accents", role: "group", "aria-label": "Accent color" }, swatches),
-      h("label", { class: "accent-custom" }, custom, h("span", {}, "Custom"), code),
+      h("div", { class: "accents", role: "group", "aria-label": "Accent color" }, swatches, custom),
     );
     VG.popup(anchor, box);
   };
