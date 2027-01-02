@@ -460,7 +460,9 @@ window.VG = window.VG || {};
       shape: { w: w * 0.4, h: height * 0.3 },
       qr: { w: Math.min(w, height) * 0.6, h: Math.min(w, height) * 0.6 },
     };
-    const el = makeElement(type, { ...sizes[type], ...props });
+    // New text matches the text that's already there.
+    const font = store.design.elements.find(isText)?.font || VG.NEW_TEXT_FONT;
+    const el = makeElement(type, { font, ...sizes[type], ...props });
     if (props.x === undefined) el.x = round((w - el.w) / 2);
     if (props.y === undefined) el.y = round((height - el.h) / 2);
     VG.nameElements([el], store.design.elements);

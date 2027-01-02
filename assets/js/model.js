@@ -9,16 +9,17 @@ window.VG = window.VG || {};
      The font list only offers the "listed" ones, the others are here for designs that already use them.
      Roboto Extras fills in signs that a font lacks, like ₱. */
   const FONTS = [
-    { name: "Segoe UI", stack: '"Segoe UI", system-ui, sans-serif', listed: true },
+    { name: "Arial", stack: "Arial, Helvetica, sans-serif", listed: true },
     { name: "Poppins", stack: '"Poppins", "Roboto Extras", sans-serif', listed: true, bundled: true },
     { name: "Times New Roman", stack: '"Times New Roman", Times, serif', listed: true },
     { name: "Pacifico", stack: '"Pacifico", "Roboto Extras", cursive', listed: true, bundled: true },
     { name: "Gabarito", stack: '"Gabarito", "Roboto Extras", "Segoe UI", system-ui, sans-serif', bundled: true },
     { name: "Roboto Mono", stack: '"Roboto Mono", monospace', bundled: true },
-    { name: "Arial", stack: "Arial, Helvetica, sans-serif" },
+    { name: "Segoe UI", stack: '"Segoe UI", system-ui, sans-serif' },
     { name: "Georgia", stack: "Georgia, serif" },
     { name: "Courier New", stack: '"Courier New", Courier, monospace' },
   ];
+  const NEW_TEXT_FONT = "Arial";
   const fontStack = (name) => {
     const known = FONTS.find((font) => font.name === name);
     return known ? known.stack : `"${name}", "Roboto Extras", "Segoe UI", system-ui, sans-serif`;
@@ -224,7 +225,7 @@ window.VG = window.VG || {};
   };
 
   /* Built-in templates. They have the size and layout of the voucher from version 1, 60 per long page. */
-  const defaultTemplate = (id, name, logo) => ({
+  const defaultTemplate = (id, name, logo, color) => ({
     id,
     name,
     w: 1.6,
@@ -241,19 +242,19 @@ window.VG = window.VG || {};
         bold: true,
         align: "center",
         color: "#ffffff",
-        fill: "#111111",
+        fill: color,
         radius: 0.04,
         pad: 0.04,
       },
-      { type: "code", x: 0.11, y: 0.5, w: 1.38, h: 0.25, size: 14, bold: true },
+      { type: "code", x: 0.11, y: 0.5, w: 1.38, h: 0.25, size: 14, bold: true, color },
       { type: "text", name: "Code Label", text: "Voucher Code", x: 0.115, y: 0.75, w: 1, h: 0.1, size: 5 },
     ],
   });
   const TEMPLATES = [
-    defaultTemplate("template-black", "Default Template (Black)", "builtin:logo-black"),
-    defaultTemplate("template-color", "Default Template (Color)", "builtin:logo"),
+    defaultTemplate("template-black", "Default Template (Black)", "builtin:logo-black", "#111111"),
+    defaultTemplate("template-color", "Default Template (Color)", "builtin:logo", "#075dce"),
   ];
-  const DEFAULT_TEMPLATE = "template-color";
+  const DEFAULT_TEMPLATE = "template-black";
 
   const isTemplate = (design) => TEMPLATES.some((template) => template.id === design.id);
   /** A built-in template, with the page settings (paper, margins, cut lines) that were last used with it. */
@@ -270,16 +271,26 @@ window.VG = window.VG || {};
   /** Everything that makes up the look of a voucher, to tell if two designs are the same. */
   const look = ({ w, h, bg, elements }) => JSON.stringify([w, h, bg, elements.map((el) => ({ ...el, id: undefined }))]);
 
+  /** Tells if a design is the single "Default" template from before there were two, without any edits. */
+  const isOldDefault = (design) => {
+    const old = normalize(defaultTemplate("", "Default", "builtin:logo", "#111111"));
+    const unnamed = ({ elements, ...rest }) => look({ ...rest, elements: elements.map((el) => ({ ...el, name: "" })) });
+    return design.name === old.name && unnamed(design) === unnamed(old);
+  };
+
   const blank = () =>
     normalize({
       name: "Untitled design",
       w: 2,
       h: 1.2,
-      elements: [{ type: "code", x: 0.2, y: 0.42, w: 1.6, h: 0.36, size: 18, bold: true, align: "center" }],
+      elements: [
+        { type: "code", x: 0.2, y: 0.42, w: 1.6, h: 0.36, font: NEW_TEXT_FONT, size: 18, bold: true, align: "center" },
+      ],
     });
 
   Object.assign(VG, {
     FONTS,
+    NEW_TEXT_FONT,
     fontStack,
     isFontName,
     PAPERS,
@@ -299,5 +310,6 @@ window.VG = window.VG || {};
     fromTemplate,
     look,
     blank,
+    isOldDefault,
   });
 })();

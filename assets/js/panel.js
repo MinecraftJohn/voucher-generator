@@ -642,7 +642,12 @@ window.VG = window.VG || {};
       });
       store.on("view", render);
       store.on("open", render);
-      store.on("change", () => (store.view === "design" && builtFor !== signature() ? render() : refresh()));
+      store.on("change", () => {
+        // On other pages the fields can belong to a design that isn't open anymore. They get rebuilt on the way back.
+        if (store.view !== "design") return;
+        if (builtFor !== signature()) render();
+        else refresh();
+      });
     },
   };
 })();

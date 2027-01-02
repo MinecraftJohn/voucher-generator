@@ -172,8 +172,8 @@ window.VG = window.VG || {};
    * Removes that copy if it was never edited, and keeps its page settings. Edited ones stay.
    */
   store.removeOldDefault = async (designs) => {
-    const template = VG.fromTemplate();
-    const unedited = designs.filter((design) => design.name === "Default" && VG.look(design) === VG.look(template));
+    const template = VG.fromTemplate("template-color");
+    const unedited = designs.filter(VG.isOldDefault);
     for (const design of unedited) {
       await storage.remove(design.id);
       if (storage.local.get("last-design") === design.id) storage.local.set("last-design", template.id);
