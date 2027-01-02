@@ -1,4 +1,4 @@
-/* Starts the app and connects the top bar, navigation and help window. */
+/* Starts the app and connects the top bar, navigation and dialogs. */
 (() => {
   const { h, icon, store, storage, plural } = VG;
   const byId = (id) => document.getElementById(id);
@@ -8,21 +8,9 @@
       node.prepend(icon(node.dataset.icon));
     });
 
-  /* ---------- Help window ---------- */
+  /* ---------- Dialogs ---------- */
 
-  VG.openHelp = () => byId("help").showModal();
-  const initHelp = () => {
-    byId("grabber").textContent = VG.grabberScript;
-    byId("copy-grabber").onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(VG.grabberScript);
-        byId("copy-grabber").textContent = "Copied";
-      } catch {
-        getSelection().selectAllChildren(byId("grabber"));
-        byId("copy-grabber").textContent = "Press Ctrl+C";
-      }
-      setTimeout(() => (byId("copy-grabber").textContent = "Copy script"), 2000);
-    };
+  const initDialogs = () => {
     for (const box of document.querySelectorAll("dialog")) {
       box.onclick = (event) => {
         if (event.target === box) box.close();
@@ -120,6 +108,8 @@
 
   /* ---------- Navigation ---------- */
 
+  const FEEDBACK_URL = "https://github.com/MinecraftJohn/voucher-generator-for-omada/issues";
+
   // The Design page isn't here. It opens when someone creates or picks a design.
   const PAGES = [
     { view: "library", label: "Library", icon: "library" },
@@ -136,7 +126,7 @@
         }),
         { divider: true },
         { icon: "moon", label: "Appearance", run: () => VG.theme.open(button) },
-        { icon: "help", label: "Help", run: VG.openHelp },
+        { icon: "feedback", label: "Feedback", run: () => open(FEEDBACK_URL, "_blank", "noopener") },
       ]);
     store.on("view", () => {
       VG.editor.finishTextEdit();
@@ -161,7 +151,7 @@
     fillIcons();
     initRightClick();
     VG.theme.init();
-    initHelp();
+    initDialogs();
     store.restoreJob();
     initNavigation();
     initTopBar();

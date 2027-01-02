@@ -1461,7 +1461,7 @@ textarea.codes {
   line-height: 20px;
 }
 
-/* ---------- Menu, message and help window ---------- */
+/* ---------- Menu, message and dialogs ---------- */
 
 .menu {
   display: grid;
@@ -1826,51 +1826,6 @@ dialog header {
   line-height: 24px;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.dialog-body {
-  display: grid;
-  gap: 12px;
-  justify-items: start;
-  padding: 24px 32px 32px;
-  overflow-y: auto;
-}
-
-.dialog-body h2 {
-  margin-top: 16px;
-  font-size: 17px;
-}
-
-.dialog-body p:not(.hint) {
-  color: var(--muted);
-}
-
-#grabber {
-  width: 100%;
-  height: 130px;
-  padding: 16px;
-  overflow: auto;
-  font:
-    12px/1.5 "Roboto Mono",
-    monospace;
-  border-radius: 16px;
-  background: var(--soft);
-}
-
-.shortcuts {
-  display: grid;
-  gap: 10px;
-  font-size: 15px;
-  color: var(--muted);
-}
-
-kbd {
-  padding: 2px 8px;
-  font: inherit;
-  font-size: 14px;
-  color: var(--text);
-  border-radius: 8px;
-  background: var(--soft);
 }
 
 /* ---------- Smaller laptops ---------- */

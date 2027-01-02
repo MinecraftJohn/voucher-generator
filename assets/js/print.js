@@ -260,10 +260,7 @@ window.VG = window.VG || {};
       "Voucher codes",
       input,
       status,
-      row(
-        pill("upload", "Import file", async () => importFile(await VG.pickFile(".csv,.txt,.xlsx,.xls,.tsv"))),
-        pill("help", "Get codes", () => VG.openHelp()),
-      ),
+      pill("upload", "Import file", async () => importFile(await VG.pickFile(".csv,.txt,.xlsx,.xls,.tsv"))),
     );
   };
 

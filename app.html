@@ -9,7 +9,8 @@
       content="Design your own Wi-Fi vouchers and print them in seconds. Add your logo, place the code anywhere, and pick how many fit on a page."
     />
     <title>Voucher Generator for Omada</title>
-    <link rel="icon" href="assets/img/favicon.png" type="image/png" />
+    <link rel="icon" href="assets/img/favicon.png" type="image/png" sizes="48x48" />
+    <link rel="icon" href="assets/svg/fav-icon.svg" type="image/svg+xml" sizes="any" />
     <link rel="stylesheet" href="assets/css/fonts.css" />
     <link rel="stylesheet" href="assets/css/style.css" />
     <style id="page-style"></style>
@@ -114,43 +115,6 @@
         <button type="button" class="icon-btn" data-icon="close" data-close aria-label="Close"></button>
       </header>
       <div class="font-picker"></div>
-    </dialog>
-
-    <dialog id="help" aria-labelledby="help-title">
-      <header>
-        <h1 id="help-title">Getting your voucher codes</h1>
-        <button type="button" class="icon-btn" data-icon="close" data-close aria-label="Close"></button>
-      </header>
-      <div class="dialog-body">
-        <p>Any router works, as long as you can copy the codes. For Omada, try these in order.</p>
-        <h2>1. Export from Omada</h2>
-        <p>
-          In Hotspot Manager, open Vouchers and look for an Export button. Then use <b>Import file</b> here. The code
-          column gets picked out for you. If you get an old .xls file, save it as .xlsx or .csv first.
-        </p>
-        <h2>2. Copy and paste</h2>
-        <p>Copy rows from Omada or a spreadsheet and paste them into the codes box. One code per line also works.</p>
-        <h2>3. Use the script</h2>
-        <p>
-          For controllers without an export button. Show as many vouchers per page as you can, press F12, open the
-          Console tab, paste this and press Enter. Omada changes its pages often, so this one can break after an update.
-        </p>
-        <pre id="grabber" tabindex="0"></pre>
-        <button type="button" class="btn" id="copy-grabber">Copy script</button>
-        <h2>Editor shortcuts</h2>
-        <ul class="shortcuts">
-          <li><kbd>Double click</kbd> edit text on the voucher</li>
-          <li><kbd>Shift</kbd> + click to select several</li>
-          <li><kbd>Arrow keys</kbd> move a little, add <kbd>Shift</kbd> for more</li>
-          <li><kbd>Alt</kbd> while dragging turns off snapping</li>
-          <li><kbd>Ctrl</kbd> + <kbd>D</kbd> duplicate</li>
-          <li><kbd>Del</kbd> delete what's selected</li>
-          <li><kbd>F2</kbd> rename the selected layer</li>
-          <li><kbd>Right click</kbd> a layer for more options, or drag it to reorder</li>
-          <li><kbd>Scroll</kbd> to zoom, and drag the empty space to move around</li>
-        </ul>
-        <p class="hint">Your designs and codes stay in this browser. Nothing gets uploaded.</p>
-      </div>
     </dialog>
 
     <div id="toast" role="status" aria-live="polite"></div>

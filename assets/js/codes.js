@@ -163,41 +163,5 @@ window.VG = window.VG || {};
     return codesFromText(new TextDecoder(isUtf16 ? "utf-16le" : "utf-8").decode(buffer));
   };
 
-  /* Backup for controllers without an export button. The user runs this on the Omada page.
-     It looks for the code column by name, because Omada's page layout changes between versions. */
-  const grabber = () => {
-    const found = [];
-    const add = (text) => {
-      const code = (text || "").trim();
-      if (code && !found.includes(code)) found.push(code);
-    };
-    const search = (doc) => {
-      doc.querySelectorAll("[name='code'] .td-content .content").forEach((cell) => add(cell.innerText));
-      if (!found.length) {
-        const headers = [...doc.querySelectorAll("th, [role='columnheader']")];
-        const header = headers.find((cell) => /^(voucher\s*)?code$/i.test(cell.innerText.trim()));
-        if (header) {
-          const column = [...header.parentElement.children].indexOf(header);
-          doc.querySelectorAll("tbody tr, [role='row']").forEach((row) => {
-            const cells = row.querySelectorAll("td, [role='cell'], [role='gridcell']");
-            if (cells[column]) add(cells[column].innerText);
-          });
-        }
-      }
-      doc.querySelectorAll("iframe").forEach((frame) => {
-        try {
-          if (frame.contentDocument) search(frame.contentDocument);
-        } catch (error) {
-          // This frame belongs to another site, so the browser blocks it.
-        }
-      });
-    };
-    search(document);
-    console.log(
-      found.length ? found.join("\n") : "No voucher codes found. Open your voucher list first, then try again.",
-    );
-  };
-  const grabberScript = `(${grabber.toString().replace(/\n {2}/g, "\n")})();`;
-
-  Object.assign(VG, { parseCodes, codesFromText, codesFromFile, grabberScript });
+  Object.assign(VG, { parseCodes, codesFromText, codesFromFile });
 })();
