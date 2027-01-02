@@ -144,10 +144,22 @@
     });
   };
 
+  /* ---------- Right click ---------- */
+
+  /** Turns off the browser's right click menu, except where people type, so they can still paste with it. */
+  const initRightClick = () => {
+    const TYPING =
+      "textarea, [contenteditable]:not([contenteditable='false']), input:not([type='range'], [type='checkbox'], [type='color'])";
+    addEventListener("contextmenu", (event) => {
+      if (!event.target.closest?.(TYPING)) event.preventDefault();
+    });
+  };
+
   /* ---------- Start ---------- */
 
   const start = async () => {
     fillIcons();
+    initRightClick();
     VG.theme.init();
     initHelp();
     store.restoreJob();

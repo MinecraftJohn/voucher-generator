@@ -3,7 +3,7 @@ window.VG = window.VG || {};
 
 (() => {
   const { h, icon, store, clamp, round, isText, makeElement, uid, LIMITS, SHAPES, TYPE_INFO, SAMPLE_CODE } = VG;
-  const CLIPBOARD_MARK = "Copied from Voucher Generator";
+  const CLIPBOARD_MARK = "Copied from Voucher Generator for Omada";
   const ACTUAL_SIZE = 96; // pixels per inch at 100%
   const MIN_ZOOM = 25; // in percent
   const MAX_ZOOM = 1000;
