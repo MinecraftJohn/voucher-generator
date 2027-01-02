@@ -2,9 +2,8 @@
 window.VG = window.VG || {};
 
 (() => {
-  const { storage, debounce, uid } = VG;
+  const { storage, debounce, uid, cleanInfo, newInfo, infoText } = VG;
   const HISTORY_LIMIT = 100;
-  const UNITS = ["Minute", "Hour", "Day", "Week", "Month"];
   const listeners = {};
 
   const store = {
@@ -12,14 +11,12 @@ window.VG = window.VG || {};
     assets: {}, // Every image used since the design was opened, so undo can bring one back.
     selection: [],
     view: "print",
-    // Bulk: many codes that share one duration. Custom: every voucher has its own code and duration.
+    // Bulk: many codes that share the same info. Custom: every voucher has its own code and info.
     job: {
       mode: "bulk",
       codes: "",
-      amount: 1,
-      unit: "Day",
-      custom: "",
-      vouchers: [{ code: "", amount: 1, unit: "Day", custom: "" }],
+      ...newInfo(),
+      vouchers: [{ code: "", ...newInfo() }],
       current: 0,
     },
     undoStack: [],
@@ -210,35 +207,23 @@ window.VG = window.VG || {};
       const saved = JSON.parse(storage.session.get("job"));
       if (!saved || typeof saved.codes !== "string") return;
       const { codes, vouchers } = saved;
-      Object.assign(store.job, { codes, ...cleanDuration(saved) });
+      Object.assign(store.job, { codes, ...cleanInfo(saved) });
       if (!Array.isArray(vouchers) || !vouchers.length) return;
-      store.job.vouchers = vouchers.map((item) => ({ code: String(item.code ?? ""), ...cleanDuration(item) }));
+      store.job.vouchers = vouchers.map((item) => ({ code: String(item.code ?? ""), ...cleanInfo(item) }));
       store.job.current = vouchers[saved.current] ? saved.current : 0;
     } catch {
       /* Start with an empty job. */
     }
   };
-  const cleanDuration = ({ amount, unit, custom }) => ({
-    amount: amount > 0 ? Number(amount) : 1,
-    unit: [...UNITS, "custom"].includes(unit) ? unit : "Day",
-    custom: String(custom ?? ""),
-  });
 
   /** The vouchers that are ready to print in the current mode. Custom vouchers without a code are left out. */
   store.items = () => {
     const { mode, codes, vouchers } = store.job;
     if (mode === "custom")
-      return vouchers
-        .filter((item) => item.code.trim())
-        .map((item) => ({ code: item.code.trim(), duration: store.durationText(item) }));
-    const duration = store.durationText();
-    return VG.parseCodes(codes).map((code) => ({ code, duration }));
+      return vouchers.filter((item) => item.code.trim()).map((item) => ({ code: item.code.trim(), ...infoText(item) }));
+    const info = infoText(store.job);
+    return VG.parseCodes(codes).map((code) => ({ code, ...info }));
   };
 
-  store.durationText = ({ amount, unit, custom } = store.job) => {
-    if (unit === "custom") return custom.trim();
-    return amount > 0 ? `${amount} ${unit}${amount === 1 ? "" : "s"}` : "";
-  };
-
-  Object.assign(VG, { store, UNITS });
+  Object.assign(VG, { store });
 })();

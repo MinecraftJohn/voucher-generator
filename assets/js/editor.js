@@ -19,11 +19,9 @@ window.VG = window.VG || {};
 
   const sampleData = () => {
     const [first] = store.items();
-    return {
-      code: first ? first.code : SAMPLE_CODE,
-      duration: (first ? first.duration : store.durationText()) || "1 Day",
-      number: "1",
-    };
+    const { mode, vouchers } = store.job;
+    const entry = mode === "custom" ? vouchers.find((item) => item.code.trim()) || vouchers[0] : store.job;
+    return { code: first ? first.code : SAMPLE_CODE, number: "1", ...VG.sampleInfo(entry) };
   };
 
   const percent = (value) => (value / 100) * ACTUAL_SIZE;
@@ -451,9 +449,14 @@ window.VG = window.VG || {};
 
   const add = (type, props = {}) => {
     const { w, h: height } = store.design;
+    const info = { h: 0.22, size: 10, bold: true, align: "center" };
     const sizes = {
       code: { w: w * 0.8, h: 0.35, size: 18, bold: true, align: "center" },
-      duration: { w: Math.min(0.9, w * 0.8), h: 0.22, size: 10, bold: true, align: "center" },
+      ssid: { w: Math.min(1.2, w * 0.8), ...info },
+      duration: { w: Math.min(0.9, w * 0.8), ...info },
+      price: { w: Math.min(0.9, w * 0.8), ...info },
+      limit: { w: Math.min(0.9, w * 0.8), ...info },
+      validity: { w: Math.min(1.3, w * 0.8), ...info },
       text: { w: Math.min(1.2, w * 0.8), h: 0.22, size: 10, align: "center" },
       image: { w: Math.min(1, w * 0.6), h: 0.3 },
       shape: { w: w * 0.4, h: height * 0.3 },
@@ -734,10 +737,13 @@ window.VG = window.VG || {};
         { ...SHAPES.polygon, run: () => add("shape", { kind: "polygon", w: 0.4, h: 0.4 }) },
       ]);
     const voucherMenu = (event) =>
-      VG.menu(event.currentTarget, [
-        { ...TYPE_INFO.duration, run: () => add("duration") },
-        { ...TYPE_INFO.code, run: () => add("code") },
-      ]);
+      VG.menu(
+        event.currentTarget,
+        ["code", "ssid", "duration", "price", "limit", "validity"].map((type) => ({
+          ...TYPE_INFO[type],
+          run: () => add(type),
+        })),
+      );
     const tool = (name, label, run, hasMenu) =>
       h(
         "button",

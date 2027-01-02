@@ -3,7 +3,7 @@
 window.VG = window.VG || {};
 
 (() => {
-  const { h, SVG_NS, PAPERS, BUILTIN_IMAGES, fontStack, isText, clamp } = VG;
+  const { h, SVG_NS, PAPERS, BUILTIN_IMAGES, fontStack, isText, clamp, fillTokens } = VG;
 
   const inches = (value) => `calc(var(--u) * ${value})`;
   const points = (value) => `calc(var(--u) * ${value / 72})`;
@@ -23,7 +23,7 @@ window.VG = window.VG || {};
   };
 
   const ruler = document.createElement("canvas").getContext("2d");
-  /** Codes and durations stay on one line, so shrink the font when the text is wider than its box. */
+  /** Codes, durations and so on stay on one line, so shrink the font when the text is wider than its box. */
   const fittedSize = (el, text) => {
     ruler.font = `${el.italic ? "italic" : "normal"} ${el.bold ? 700 : 400} 100px ${fontStack(el.font)}`;
     const width = (ruler.measureText(text).width / 100) * el.size;
@@ -32,11 +32,9 @@ window.VG = window.VG || {};
   };
 
   const textOf = (el, data) => {
-    if (el.type === "code") return data.code;
-    if (el.type === "duration") return data.duration;
-    return fillTokens(el.text, data);
+    if (el.type === "text") return fillTokens(el.text, data);
+    return data[el.type] ?? "";
   };
-  const fillTokens = (text, data) => text.replace(/\{(code|duration|number)\}/gi, (_, key) => data[key.toLowerCase()]);
 
   const escapeWifi = (value) => value.replace(/([\\;,:"])/g, "\\$1");
   const qrContent = (el, data) => {
@@ -307,7 +305,7 @@ window.VG = window.VG || {};
     });
   };
 
-  /** Builds the printable pages for a list of { code, duration } items. Null leaves an empty spot. */
+  /** Builds the printable pages for a list of vouchers, each with its code and info. Null leaves an empty spot. */
   const renderPages = (design, items) => {
     const layout = pageLayout(design);
     if (!layout.perPage) return [];

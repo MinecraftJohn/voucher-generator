@@ -2,7 +2,7 @@
 window.VG = window.VG || {};
 
 (() => {
-  const { h, icon, iconButton, store, debounce, plural, parseCodes, PAPERS, UNITS } = VG;
+  const { h, icon, iconButton, store, storage, debounce, plural, parseCodes, PAPERS, UNITS, infoText } = VG;
   const { SAMPLE_CODE } = VG;
   const { numberField, textField, selectField, colorField, segmented, section, row, pill } = VG.fields;
 
@@ -46,19 +46,22 @@ window.VG = window.VG || {};
     print();
   };
 
+  const TO_DO = {
+    ssid: "Type the Wi-Fi name",
+    duration: "Set the duration",
+    price: "Set the price",
+    validity: "Pick the end date",
+  };
   /** The reason printing can't start yet, or null when everything is ready. */
   const findProblem = () => {
-    const usesDuration = store.design.elements.some(
-      (el) => el.type === "duration" || (el.type === "text" && /\{duration\}/i.test(el.text)),
-    );
     if (!store.items().length) return isCustom() ? "Type a voucher code first." : "Paste some voucher codes first.";
     if (!VG.pageLayout(store.design).perPage)
       return "The voucher doesn't fit on this page. Pick bigger paper or smaller margins.";
-    if (usesDuration && isCustom()) {
-      const missing = store.job.vouchers.findIndex((item) => item.code.trim() && !store.durationText(item));
-      if (missing >= 0) return `Set the duration of voucher ${missing + 1}.`;
-    } else if (usesDuration && !store.durationText()) return "Set the duration first.";
-    return null;
+    const used = VG.usedInfo(store.design);
+    const firstEmpty = (entry) => TO_DO[used.find((key) => !infoText(entry)[key])];
+    if (!isCustom()) return firstEmpty(store.job) ? `${firstEmpty(store.job)} first.` : null;
+    const index = store.job.vouchers.findIndex((item) => item.code.trim() && firstEmpty(item));
+    return index < 0 ? null : `${firstEmpty(store.job.vouchers[index])} of voucher ${index + 1}.`;
   };
 
   /** Things that look off but shouldn't stop anyone from printing. */
@@ -72,12 +75,17 @@ window.VG = window.VG || {};
         (el.type === "qr" && el.mode === "text" && /\{code\}/i.test(el.content)),
     );
     if (!showsCode) list.push("This design has no voucher code on it.");
-    if (elements.some((el) => el.type === "qr" && !VG.qrContent(el, { code: "1", duration: "1", number: "1" })))
+    if (elements.some((el) => el.type === "qr" && !VG.qrContent(el, { code: "1", number: "1", ...VG.sampleInfo() })))
       list.push("The QR code isn't set up yet, so it won't be printed.");
     for (const name of VG.missingFonts(store.design))
       list.push(
         `${name} isn't available right now, so another font is used. Check your internet, or pick another one.`,
       );
+    if (VG.usedInfo(store.design).includes("validity")) {
+      const entries = isCustom() ? store.job.vouchers.filter((item) => item.code.trim()) : [store.job];
+      if (entries.some(VG.isExpired))
+        list.push(isCustom() ? "Some vouchers end on a date that's already over." : "The end date is already over.");
+    }
     if (isCustom()) {
       const filled = store.items().map((item) => item.code);
       const empty = store.job.vouchers.length - filled.length;
@@ -113,14 +121,14 @@ window.VG = window.VG || {};
     drawNotices();
   };
 
-  const sampleItem = (entry) => ({ code: SAMPLE_CODE, duration: store.durationText(entry) || "1 Day" });
+  const sampleItem = (entry) => ({ code: SAMPLE_CODE, ...VG.sampleInfo(entry) });
 
   /** Every custom voucher, plus an empty spot for the add button. Numbers match the ones on paper. */
   const customItems = () => {
     let number = 1;
     const items = store.job.vouchers.map((item) =>
       item.code.trim()
-        ? { code: item.code.trim(), duration: store.durationText(item), number: String(number++) }
+        ? { code: item.code.trim(), ...infoText(item), number: String(number++) }
         : { ...sampleItem(item), number: String(number) },
     );
     return [...items, null];
@@ -259,34 +267,97 @@ window.VG = window.VG || {};
     );
   };
 
-  const durationFields = (entry, save) =>
-    row(
-      entry.unit === "custom"
-        ? textField("Text", {
-            get: () => entry.custom,
-            set: (custom) => save({ custom }),
-            placeholder: "3 Hours, ₱10",
-          })
-        : numberField("Amount", {
-            get: () => entry.amount,
-            set: (amount) => save({ amount: Math.round(amount) }),
-            min: 1,
-            max: 9999,
-            step: 1,
-            digits: 0,
+  /** Fields for the info that's on the design, for the whole batch or for one custom voucher. */
+  const infoFields = (entry, save) => {
+    const field = (key) => ({ get: () => entry[key], set: (value) => save({ [key]: value }) });
+    // For dropdowns that change which fields there are.
+    const choice = (key) => ({
+      get: () => entry[key],
+      set: (value) => {
+        save({ [key]: value });
+        buildPanel();
+      },
+    });
+    const count = (key) => ({
+      get: () => entry[key],
+      set: (value) => save({ [key]: Math.round(value) }),
+      min: 1,
+      max: 9999,
+      step: 1,
+      digits: 0,
+    });
+    const fields = {
+      ssid: () =>
+        textField("Wi-Fi Name", {
+          get: () => entry.ssid,
+          set: (ssid) => {
+            // Custom vouchers that had the same name follow the batch, so it only has to be typed once.
+            if (entry === store.job)
+              for (const voucher of store.job.vouchers) if (voucher.ssid === entry.ssid) voucher.ssid = ssid;
+            save({ ssid });
+            storage.local.set("ssid", ssid);
+          },
+          maxlength: 64,
+        }),
+      duration: () =>
+        row(
+          entry.unit === "custom"
+            ? textField("Duration", { ...field("custom"), placeholder: "3 Hours" })
+            : numberField("Duration", count("amount")),
+          selectField("Unit", {
+            ...choice("unit"),
+            options: [
+              ...UNITS.map((unit) => ({ value: unit, label: `${unit}s` })),
+              { value: "custom", label: "Custom text" },
+            ],
           }),
-      selectField("Unit", {
-        get: () => entry.unit,
-        set: (unit) => {
-          save({ unit });
-          buildPanel();
-        },
-        options: [
-          ...UNITS.map((unit) => ({ value: unit, label: `${unit}s` })),
-          { value: "custom", label: "Custom text" },
-        ],
-      }),
-    );
+        ),
+      price: () =>
+        row(
+          textField("Price", { ...field("price"), type: "number", min: 0, step: "any", inputmode: "decimal" }),
+          selectField("Currency", {
+            get: () => entry.currency,
+            set: (currency) => {
+              save({ currency });
+              storage.local.set("currency", currency);
+              // Vouchers without a price yet follow along.
+              for (const other of [store.job, ...store.job.vouchers]) if (!other.price) other.currency = currency;
+              store.setJob({});
+            },
+            options: VG.currencyOptions(),
+          }),
+        ),
+      limit: () =>
+        row(
+          selectField("Limit Counts", {
+            ...choice("limit"),
+            options: [
+              { value: "unlimited", label: "Unlimited" },
+              { value: "uses", label: "Uses" },
+              { value: "users", label: "Users" },
+            ],
+          }),
+          entry.limit !== "unlimited" && numberField("Count", count("limitCount")),
+        ),
+      validity: () =>
+        row(
+          selectField("Validity", {
+            ...choice("validity"),
+            options: [
+              { value: "permanent", label: "Permanent" },
+              { value: "until", label: "Until a date" },
+            ],
+          }),
+          entry.validity === "until" &&
+            textField("End date", { ...field("validUntil"), type: "date", max: "9999-12-31" }),
+        ),
+    };
+    return VG.usedInfo(store.design).map((key) => fields[key]());
+  };
+  const bulkInfoSection = () => {
+    const fields = infoFields(store.job, store.setJob);
+    return fields.length > 0 && section("Voucher info", ...fields);
+  };
 
   /* ---------- Custom vouchers, one at a time ---------- */
 
@@ -344,7 +415,7 @@ window.VG = window.VG || {};
     const code = textField("Code", { get: () => entry.code, set: (value) => save({ code: value }) });
     code.classList.add("voucher-code");
     code.onpaste = (event) => {
-      // Several codes at once: each one becomes its own voucher with this duration.
+      // Several codes at once: each one becomes its own voucher with this info.
       const text = event.clipboardData.getData("text/plain");
       const list = text.includes("\t") ? VG.codesFromText(text) : parseCodes(text);
       if (list.length < 2) return;
@@ -366,7 +437,7 @@ window.VG = window.VG || {};
         iconButton("delete", "Delete this voucher", removeCurrent),
       ),
       code,
-      durationFields(entry, save),
+      ...infoFields(entry, save),
       row(
         pill("add", "Add voucher", addVoucher),
         vouchers.length > 1 && pill("delete", "Clear all", () => removeVouchers([], 0, "Vouchers cleared.")),
@@ -422,12 +493,12 @@ window.VG = window.VG || {};
           get: () => store.job.mode,
           set: setMode,
           options: [
-            { value: "bulk", label: "Bulk", title: "Many codes that share one duration" },
-            { value: "custom", label: "Custom", title: "A different code and duration on each voucher" },
+            { value: "bulk", label: "Bulk", title: "Many codes that share the same info" },
+            { value: "custom", label: "Custom", title: "A different code and info on each voucher" },
           ],
         }),
       ),
-      ...(isCustom() ? [voucherSection()] : [codesPanel, section("Duration", durationFields(store.job, store.setJob))]),
+      ...(isCustom() ? [voucherSection()] : [codesPanel, bulkInfoSection()]),
       notices,
       moreSettings(
         section(

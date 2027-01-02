@@ -3,7 +3,7 @@ window.VG = window.VG || {};
 
 (() => {
   const { h, icon, iconButton, store, storage, uid, plural } = VG;
-  const SAMPLE = { code: VG.SAMPLE_CODE, duration: "1 Day", number: "1" };
+  const SAMPLE = { code: VG.SAMPLE_CODE, number: "1", ...VG.sampleInfo() };
   let root;
 
   const thumbnail = (design) => {

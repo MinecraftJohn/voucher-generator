@@ -511,10 +511,12 @@ main {
   background: transparent;
 }
 
+input.input[type="number"],
 .input input[type="number"] {
   appearance: textfield;
 }
 
+input.input::-webkit-inner-spin-button,
 .input input::-webkit-inner-spin-button {
   display: none;
 }
@@ -1118,7 +1120,11 @@ textarea.input {
 }
 
 .v-code,
+.v-ssid,
 .v-duration,
+.v-price,
+.v-limit,
+.v-validity,
 .v-text {
   display: flex;
   align-items: center;

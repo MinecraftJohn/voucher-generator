@@ -44,12 +44,16 @@ window.VG = window.VG || {};
 
   const LIMITS = { minSize: 0.5, maxSize: 14, minElement: 0.04 };
 
-  const TEXT_TYPES = ["code", "duration", "text"];
+  const TEXT_TYPES = ["code", "ssid", "duration", "price", "limit", "validity", "text"];
   const isText = (el) => TEXT_TYPES.includes(el.type);
 
   const TYPE_INFO = {
     code: { label: "Voucher Code", icon: "code" },
+    ssid: { label: "Wi-Fi Name", icon: "wifi" },
     duration: { label: "Duration", icon: "clock" },
+    price: { label: "Price", icon: "money" },
+    limit: { label: "Limit Counts", icon: "people" },
+    validity: { label: "Validity", icon: "calendar" },
     text: { label: "Text", icon: "text" },
     image: { label: "Image", icon: "image" },
     shape: { label: "Shape", icon: "shapes" },
@@ -99,7 +103,11 @@ window.VG = window.VG || {};
   };
   const FIELDS = {
     code: { ...COMMON, ...TEXT },
+    ssid: { ...COMMON, ...TEXT },
     duration: { ...COMMON, ...TEXT },
+    price: { ...COMMON, ...TEXT },
+    limit: { ...COMMON, ...TEXT },
+    validity: { ...COMMON, ...TEXT },
     text: { ...COMMON, ...TEXT, text: ["Your text", str(2000)] },
     image: {
       ...COMMON,

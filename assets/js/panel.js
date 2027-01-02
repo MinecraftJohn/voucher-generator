@@ -37,10 +37,10 @@ window.VG = window.VG || {};
     return labelled(label, h("span", { class: "input" }, input, unit && h("span", { class: "unit" }, unit)));
   };
 
-  const textField = (label, { get, set, rows, placeholder, type = "text" }) => {
+  const textField = (label, { get, set, rows, placeholder, type = "text", ...more }) => {
     const input = rows
       ? h("textarea", { rows, placeholder, class: "input" })
-      : h("input", { type, placeholder, class: "input", autocomplete: "off", spellcheck: "false" });
+      : h("input", { type, placeholder, class: "input", autocomplete: "off", spellcheck: "false", ...more });
     input.oninput = () => set(input.value);
     track(() => document.activeElement !== input && (input.value = get()));
     return labelled(label, input);
@@ -186,7 +186,11 @@ window.VG = window.VG || {};
       section(
         "Text",
         textField("Content", { ...bind(el.id, "text"), rows: 2 }),
-        h("p", { class: "hint" }, "Tip: {code}, {duration} and {number} get filled in on every voucher."),
+        h(
+          "p",
+          { class: "hint" },
+          "Tip: {code}, {wifi}, {duration}, {price}, {limit}, {validity} and {number} get filled in on every voucher.",
+        ),
       ),
     section(
       "Font",
