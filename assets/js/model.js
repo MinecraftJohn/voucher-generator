@@ -58,6 +58,8 @@ window.VG = window.VG || {};
     ellipse: { label: "Ellipse", icon: "circle" },
     polygon: { label: "Polygon", icon: "triangle" },
   };
+  /** A full ellipse without a hole is drawn in a simpler way. */
+  const isArc = (el) => el.kind === "ellipse" && (el.sweep < 100 || el.ratio > 0);
   const layerInfo = (el) => (el.type === "shape" ? SHAPES[el.kind] : TYPE_INFO[el.type]);
 
   /* Each field: [default, check]. The check returns a safe value, or undefined to use the default. */
@@ -107,6 +109,10 @@ window.VG = window.VG || {};
       ...COMMON,
       kind: ["rect", oneOf(...Object.keys(SHAPES))],
       sides: [3, (v) => num(3, 12)(Math.round(v))],
+      // For ellipses. The start is in degrees, clockwise from the right side. The other two are in percent.
+      start: [0, num(0, 360)],
+      sweep: [100, num(1, 100)],
+      ratio: [0, num(0, 99)],
       fill: ["#075dce", colorOrNone],
       stroke: [null, colorOrNone],
       strokeWidth: [1, num(0.1, 50)],
@@ -281,6 +287,7 @@ window.VG = window.VG || {};
     LIMITS,
     TYPE_INFO,
     SHAPES,
+    isArc,
     layerInfo,
     layerNames,
     nameElements,

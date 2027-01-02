@@ -257,8 +257,15 @@ window.VG = window.VG || {};
         colorField("Outline", { ...bind(el.id, "stroke"), optional: true, fallback: "#111111" }),
         row(
           numberField("Thickness", { ...bind(el.id, "strokeWidth"), min: 0.1, max: 50, step: 0.25, unit: "pt" }),
-          el.kind !== "ellipse" && numberField("Corners", { ...bind(el.id, "radius"), min: 0, max: 14, unit: "in" }),
+          el.kind === "ellipse"
+            ? numberField("Ratio", { ...bind(el.id, "ratio"), min: 0, max: 99, step: 1, digits: 1, unit: "%" })
+            : numberField("Corners", { ...bind(el.id, "radius"), min: 0, max: 14, unit: "in" }),
         ),
+        el.kind === "ellipse" &&
+          row(
+            numberField("Start", { ...bind(el.id, "start"), min: 0, max: 360, step: 1, digits: 1, unit: "°" }),
+            numberField("Sweep", { ...bind(el.id, "sweep"), min: 1, max: 100, step: 1, digits: 1, unit: "%" }),
+          ),
         el.kind === "polygon" &&
           numberField("Sides", {
             get: sides.get,

@@ -922,6 +922,10 @@ textarea.input {
   cursor: nwse-resize;
 }
 
+.handle-arc {
+  cursor: pointer;
+}
+
 .handle-rotate {
   left: 50%;
   top: calc(100% + 20px);

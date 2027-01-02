@@ -168,6 +168,47 @@ window.VG = window.VG || {};
     return svg;
   };
 
+  let clipCount = 0;
+  /** Draws an ellipse with a part cut out (sweep), a hole in the middle (ratio), or both. */
+  const drawArc = (el) => {
+    const rx = el.w * 36;
+    const ry = el.h * 36;
+    const hole = el.ratio / 100;
+    const from = (el.start * Math.PI) / 180;
+    const length = (el.sweep / 50) * Math.PI;
+    const at = (angle, size) => `${rx + rx * size * Math.cos(angle)} ${ry + ry * size * Math.sin(angle)}`;
+    // Drawn in two halves, because one SVG arc can't be a full circle.
+    const arc = (start, turn, size) =>
+      [0.5, 1]
+        .map((part) => `A${rx * size} ${ry * size} 0 0 ${turn > 0 ? 1 : 0} ${at(start + turn * part, size)}`)
+        .join("");
+    const outer = `M${at(from, 1)}${arc(from, length, 1)}`;
+    const inner = `${at(from + length, hole)}${arc(from + length, -length, hole)}`;
+    let d;
+    if (el.sweep === 100) d = `${outer}Z${hole ? `M${inner}Z` : ""}`;
+    else d = `${outer}L${hole ? inner : `${rx} ${ry}`}Z`;
+
+    const node = (tag, attributes, ...children) => {
+      const result = document.createElementNS(SVG_NS, tag);
+      for (const [name, value] of Object.entries(attributes)) result.setAttribute(name, value);
+      result.append(...children);
+      return result;
+    };
+    const svg = node("svg", { viewBox: `0 0 ${rx * 2} ${ry * 2}`, preserveAspectRatio: "none" });
+    svg.style.overflow = "visible";
+    const shape = node("path", { d, fill: el.fill || "none" });
+    if (el.stroke) {
+      // Twice as thick with the outer half cut off, so the outline stays inside like on the other shapes.
+      const id = `arc-${++clipCount}`;
+      svg.append(node("clipPath", { id }, node("path", { d })));
+      shape.setAttribute("stroke", el.stroke);
+      shape.setAttribute("stroke-width", el.strokeWidth * 2);
+      shape.setAttribute("clip-path", `url(#${id})`);
+    }
+    svg.append(shape);
+    return svg;
+  };
+
   const renderElement = (el, data, { assets, editing }) => {
     const box = h("div", {
       class: `v-el v-${el.type}`,
@@ -204,6 +245,8 @@ window.VG = window.VG || {};
       box.append(h("img", { src: assetUrl(el.asset, assets), alt: "", draggable: "false", style: css }));
     } else if (el.type === "shape" && el.kind === "polygon") {
       box.append(drawPolygon(el));
+    } else if (el.type === "shape" && VG.isArc(el)) {
+      box.append(drawArc(el));
     } else if (el.type === "shape") {
       box.style.background = el.fill || "transparent";
       box.style.borderRadius = el.kind === "ellipse" ? "50%" : inches(el.radius);

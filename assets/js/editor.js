@@ -55,6 +55,30 @@ window.VG = window.VG || {};
 
   const HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
 
+  /**
+   * The dots inside an ellipse, for cutting a part out and making a hole. They stay away from the
+   * resize dots on the edge, and are left out when the ellipse is too small on the screen for both.
+   */
+  const arcHandles = (el) => {
+    const rx = (el.w * scale) / 2;
+    const ry = (el.h * scale) / 2;
+    if (el.type !== "shape" || el.kind !== "ellipse" || Math.min(rx, ry) < 40) return [];
+    const furthest = 1 - 20 / Math.min(rx, ry);
+    const middle = Math.min((1 + el.ratio / 100) / 2, furthest);
+    const end = el.start + el.sweep * 3.6;
+    const dot = (name, title, angle, size) => {
+      const radians = (angle * Math.PI) / 180;
+      const left = `${rx + rx * size * Math.cos(radians)}px`;
+      const top = `${ry + ry * size * Math.sin(radians)}px`;
+      return h("i", { class: "handle handle-arc", "data-handle": name, title, style: { left, top } });
+    };
+    // A full ellipse only needs one dot, and its center stays free for moving it.
+    const dots = [];
+    if (VG.isArc(el)) dots.push(dot("ratio", "Ratio", (el.start + end) / 2, Math.min(el.ratio / 100, furthest)));
+    if (el.sweep < 100) dots.push(dot("start", "Start", el.start, middle));
+    return [...dots, dot("sweep", "Sweep", end, middle)];
+  };
+
   const drawOverlay = () => {
     overlay.replaceChildren();
     const selected = store.selected();
@@ -78,6 +102,7 @@ window.VG = window.VG || {};
           }
           box.append(h("i", { class: `handle handle-${handle}`, "data-handle": handle }));
         }
+        box.append(...arcHandles(el));
         box.append(h("i", { class: "handle-rotate", "data-handle": "rotate", title: "Rotate" }));
       }
       overlay.append(box);
@@ -178,7 +203,8 @@ window.VG = window.VG || {};
       const el = store.selected()[0];
       const rect = overlay.querySelector(".sel").getBoundingClientRect();
       const center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-      drag = { mode: handle === "rotate" ? "rotate" : "resize", handle, point, center, start: { ...el } };
+      const mode = { rotate: "rotate", start: "arc", sweep: "arc", ratio: "arc" }[handle] || "resize";
+      drag = { mode, handle, point, center, start: { ...el } };
     } else if (id) {
       const isSelected = store.selection.includes(id);
       if (event.shiftKey) {
@@ -225,6 +251,7 @@ window.VG = window.VG || {};
     if (drag.mode === "move") moveBy(delta, free, event.shiftKey);
     else if (drag.mode === "resize") resizeBy(delta, free, event.shiftKey);
     else if (drag.mode === "rotate") rotateTo(event, free);
+    else if (drag.mode === "arc") arcTo(event);
     else resizeBoard(delta);
   };
 
@@ -344,6 +371,30 @@ window.VG = window.VG || {};
     const nearest = Math.round(angle / step) * step;
     if (event.shiftKey || (!free && Math.abs(nearest - angle) < 4)) angle = nearest;
     store.update((design) => (design.elements.find((el) => el.id === start.id).rot = Math.round(angle)), drag.key);
+  };
+
+  /** Moves one of the dots inside an ellipse. Shift moves in bigger steps. */
+  const arcTo = (event) => {
+    const { center, start, handle } = drag;
+    const turned = (-start.rot * Math.PI) / 180;
+    const dx = event.clientX - center.x;
+    const dy = event.clientY - center.y;
+    // Where the mouse is, as if the ellipse was an unrotated circle with a radius of 1.
+    const x = (dx * Math.cos(turned) - dy * Math.sin(turned)) / ((start.w * scale) / 2);
+    const y = (dx * Math.sin(turned) + dy * Math.cos(turned)) / ((start.h * scale) / 2);
+    const angle = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+    const snapTo = (value, step) => Math.round(value / step) * step;
+
+    let value;
+    if (handle === "start") value = snapTo(angle, event.shiftKey ? 15 : 1) % 360;
+    else if (handle === "sweep") {
+      const swept = ((angle - start.start + 360) % 360) / 3.6;
+      value = snapTo(swept, event.shiftKey ? 12.5 : 1) || 100; // Back at the start means a full ellipse.
+    } else {
+      value = clamp(snapTo(Math.hypot(x, y) * 100, event.shiftKey ? 10 : 1), 0, 99);
+      if (value < 4) value = 0;
+    }
+    store.update((design) => (design.elements.find((el) => el.id === start.id)[handle] = value), drag.key);
   };
 
   const resizeBoard = (delta) => {
