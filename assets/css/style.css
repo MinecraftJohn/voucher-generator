@@ -766,8 +766,11 @@ textarea.input {
   z-index: 3;
   display: flex;
   gap: 4px;
+  width: max-content;
   max-width: calc(100% - 32px);
   padding: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
   transform: translateX(-50%);
   border: 1px solid var(--line);
   border-radius: 20px;
@@ -782,6 +785,10 @@ textarea.input {
   font-size: 15px;
   border-radius: 14px;
   flex: none;
+}
+
+.tool .icon:last-child {
+  color: var(--muted);
 }
 
 .tool:hover {
@@ -1834,6 +1841,12 @@ kbd {
 
 /* ---------- Smaller laptops ---------- */
 
+@media (max-width: 1279px) {
+  .tool span {
+    display: none;
+  }
+}
+
 @media (max-width: 1140px) {
   main {
     grid-template-columns: 208px minmax(0, 1fr) 328px;
@@ -1841,10 +1854,6 @@ kbd {
 
   [data-current="print"] main {
     grid-template-columns: 328px minmax(0, 1fr);
-  }
-
-  .tool span {
-    display: none;
   }
 }
 
@@ -1984,9 +1993,6 @@ kbd {
 
   .tools {
     top: 8px;
-    width: max-content;
-    overflow-x: auto;
-    scrollbar-width: none;
   }
 
   .stage-inner {

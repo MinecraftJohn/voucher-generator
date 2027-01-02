@@ -276,7 +276,7 @@ window.VG = window.VG || {};
     const mode = bind(el.id, "mode");
     return [
       section(
-        "QR code",
+        "QR Code",
         segmented("QR type", {
           get: mode.get,
           set: (value) => {

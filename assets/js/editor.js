@@ -2,7 +2,7 @@
 window.VG = window.VG || {};
 
 (() => {
-  const { h, icon, store, clamp, round, isText, makeElement, uid, LIMITS, SHAPES } = VG;
+  const { h, icon, store, clamp, round, isText, makeElement, uid, LIMITS, SHAPES, TYPE_INFO } = VG;
   const SAMPLE_CODE = "482915";
   const CLIPBOARD_MARK = "Copied from Voucher Generator";
   const ACTUAL_SIZE = 96; // pixels per inch at 100%
@@ -681,22 +681,34 @@ window.VG = window.VG || {};
         { ...SHAPES.ellipse, run: () => add("shape", { kind: "ellipse", w: 0.4, h: 0.4 }) },
         { ...SHAPES.polygon, run: () => add("shape", { kind: "polygon", w: 0.4, h: 0.4 }) },
       ]);
-    const tool = (name, label, run) =>
+    const voucherMenu = (event) =>
+      VG.menu(event.currentTarget, [
+        { ...TYPE_INFO.duration, run: () => add("duration") },
+        { ...TYPE_INFO.code, run: () => add("code") },
+      ]);
+    const tool = (name, label, run, hasMenu) =>
       h(
         "button",
-        { type: "button", class: "tool", title: `Add ${label.toLowerCase()}`, onclick: run },
+        {
+          type: "button",
+          class: "tool",
+          title: `Add ${label}`,
+          "aria-haspopup": hasMenu && "menu",
+          "aria-expanded": hasMenu && "false",
+          onclick: run,
+        },
         icon(name),
         h("span", {}, label),
+        hasMenu && icon("chevron"),
       );
     const tools = h(
       "div",
       { class: "tools", role: "toolbar", "aria-label": "Add to voucher" },
-      tool("shapes", "Shape", shapeMenu),
+      tool("shapes", "Shape", shapeMenu, true),
       tool("text", "Text", () => add("text")),
       tool("imageAdd", "Image", () => chooseImage()),
-      tool("qr", "QR", () => add("qr")),
-      tool("clock", "Duration", () => add("duration")),
-      tool("code", "Code", () => add("code")),
+      tool("qr", "QR Code", () => add("qr")),
+      tool("ticket", "Voucher Info", voucherMenu, true),
     );
 
     zoomBar = buildZoomBar();

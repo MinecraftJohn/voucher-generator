@@ -46,17 +46,17 @@ window.VG = window.VG || {};
   const isText = (el) => TEXT_TYPES.includes(el.type);
 
   const TYPE_INFO = {
-    code: { label: "Voucher code", icon: "code" },
+    code: { label: "Voucher Code", icon: "code" },
     duration: { label: "Duration", icon: "clock" },
     text: { label: "Text", icon: "text" },
     image: { label: "Image", icon: "image" },
     shape: { label: "Shape", icon: "shapes" },
-    qr: { label: "QR code", icon: "qr" },
+    qr: { label: "QR Code", icon: "qr" },
   };
   const SHAPES = {
     rect: { label: "Rectangle", icon: "square" },
     ellipse: { label: "Ellipse", icon: "circle" },
-    polygon: { label: "Polygon", icon: "polygon" },
+    polygon: { label: "Polygon", icon: "triangle" },
   };
   const layerInfo = (el) => (el.type === "shape" ? SHAPES[el.kind] : TYPE_INFO[el.type]);
 
@@ -106,7 +106,7 @@ window.VG = window.VG || {};
     shape: {
       ...COMMON,
       kind: ["rect", oneOf(...Object.keys(SHAPES))],
-      sides: [5, (v) => num(3, 12)(Math.round(v))],
+      sides: [3, (v) => num(3, 12)(Math.round(v))],
       fill: ["#075dce", colorOrNone],
       stroke: [null, colorOrNone],
       strokeWidth: [1, num(0.1, 50)],
@@ -240,7 +240,7 @@ window.VG = window.VG || {};
         pad: 0.04,
       },
       { type: "code", x: 0.11, y: 0.5, w: 1.38, h: 0.25, size: 14, bold: true },
-      { type: "text", text: "Voucher Code", x: 0.115, y: 0.75, w: 1, h: 0.1, size: 5 },
+      { type: "text", name: "Code Label", text: "Voucher Code", x: 0.115, y: 0.75, w: 1, h: 0.1, size: 5 },
     ],
   });
   const TEMPLATES = [
