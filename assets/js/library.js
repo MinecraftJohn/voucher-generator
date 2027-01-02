@@ -3,7 +3,7 @@ window.VG = window.VG || {};
 
 (() => {
   const { h, icon, iconButton, store, storage, uid, plural } = VG;
-  const SAMPLE = { code: "482915", duration: "1 Day", number: "1" };
+  const SAMPLE = { code: VG.SAMPLE_CODE, duration: "1 Day", number: "1" };
   let root;
 
   const thumbnail = (design) => {
@@ -58,6 +58,39 @@ window.VG = window.VG || {};
     render();
   };
 
+  /** Turns the name on the card into a text box. Enter or a click outside saves it, Escape doesn't. */
+  const rename = (design, label, more) => {
+    const input = h("input", {
+      type: "text",
+      class: "card-name",
+      maxlength: 80,
+      value: design.name,
+      spellcheck: "false",
+      autocomplete: "off",
+      "aria-label": "Design name",
+    });
+    let done = false;
+    const finish = async (save) => {
+      if (done) return;
+      done = true;
+      const name = input.value.trim();
+      if (!save || !name || name === design.name) return input.replaceWith(label);
+      await store.renameDesign(design, name);
+      await render();
+    };
+    input.onblur = () => finish(true);
+    input.onkeydown = async (event) => {
+      if (event.isComposing || (event.key !== "Enter" && event.key !== "Escape")) return;
+      event.preventDefault();
+      await finish(event.key === "Enter");
+      // The cards were drawn again, so find the button of this one.
+      (root.querySelector(`[data-design="${design.id}"] .icon-btn`) || more).focus();
+    };
+    label.replaceWith(input);
+    input.focus();
+    input.select();
+  };
+
   const remove = async (design) => {
     await storage.remove(design.id);
     const rest = await storage.all();
@@ -78,8 +111,10 @@ window.VG = window.VG || {};
   };
 
   const designCard = (design) => {
+    const label = h("strong", {}, design.name);
     const more = iconButton("more", `Options for ${design.name}`, () =>
       VG.menu(more, [
+        { icon: "rename", label: "Rename", run: () => rename(design, label, more) },
         { icon: "duplicate", label: "Duplicate", run: () => duplicate(design) },
         { icon: "download", label: "Export", run: () => exportDesign(design) },
         { icon: "delete", label: "Delete", danger: true, run: () => remove(design) },
@@ -87,7 +122,7 @@ window.VG = window.VG || {};
     );
     return h(
       "li",
-      { class: `card ${design.id === store.design.id ? "current" : ""}` },
+      { class: `card ${design.id === store.design.id ? "current" : ""}`, "data-design": design.id },
       h(
         "button",
         { type: "button", class: "card-open", "aria-label": `Open ${design.name}`, onclick: () => open(design) },
@@ -96,12 +131,7 @@ window.VG = window.VG || {};
       h(
         "div",
         { class: "card-info" },
-        h(
-          "div",
-          {},
-          h("strong", {}, design.name),
-          h("span", {}, `${VG.round(design.w, 2)} × ${VG.round(design.h, 2)} in`),
-        ),
+        h("div", {}, label, h("span", {}, `${VG.round(design.w, 2)} × ${VG.round(design.h, 2)} in`)),
         more,
       ),
     );

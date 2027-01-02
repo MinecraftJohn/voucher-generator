@@ -2,8 +2,7 @@
 window.VG = window.VG || {};
 
 (() => {
-  const { h, icon, store, clamp, round, isText, makeElement, uid, LIMITS, SHAPES, TYPE_INFO } = VG;
-  const SAMPLE_CODE = "482915";
+  const { h, icon, store, clamp, round, isText, makeElement, uid, LIMITS, SHAPES, TYPE_INFO, SAMPLE_CODE } = VG;
   const CLIPBOARD_MARK = "Copied from Voucher Generator";
   const ACTUAL_SIZE = 96; // pixels per inch at 100%
   const MIN_ZOOM = 25; // in percent

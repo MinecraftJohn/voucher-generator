@@ -3,7 +3,7 @@ window.VG = window.VG || {};
 
 (() => {
   const { h, icon, iconButton, store, debounce, plural, parseCodes, PAPERS, UNITS } = VG;
-  const SAMPLE_CODE = "482915";
+  const { SAMPLE_CODE } = VG;
   const { numberField, textField, selectField, colorField, segmented, section, row, pill } = VG.fields;
 
   let panel, preview, notices, printRoot;

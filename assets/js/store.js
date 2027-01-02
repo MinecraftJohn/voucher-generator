@@ -167,6 +167,18 @@ window.VG = window.VG || {};
     store.emit("save");
   };
 
+  /** Renames a saved design from the Library. It keeps its place in the list, and undo won't bring the old name back. */
+  store.renameDesign = async (design, name) => {
+    if (design.id !== store.design.id) return storage.save({ ...design, name });
+    const withName = (step) => JSON.stringify({ ...JSON.parse(step), name });
+    store.undoStack = store.undoStack.map(withName);
+    store.redoStack = store.redoStack.map(withName);
+    store.design.name = name;
+    setSaveState("saving");
+    store.emit("change");
+    await saveNow();
+  };
+
   /**
    * Before there were two built-in templates, the "Default" one was saved as a regular design.
    * Removes that copy if it was never edited, and keeps its page settings. Edited ones stay.

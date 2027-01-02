@@ -20,6 +20,7 @@ window.VG = window.VG || {};
     { name: "Courier New", stack: '"Courier New", Courier, monospace' },
   ];
   const NEW_TEXT_FONT = "Arial";
+  const SAMPLE_CODE = "123456"; // Shown until there are real codes.
   const fontStack = (name) => {
     const known = FONTS.find((font) => font.name === name);
     return known ? known.stack : `"${name}", "Roboto Extras", "Segoe UI", system-ui, sans-serif`;
@@ -291,6 +292,7 @@ window.VG = window.VG || {};
   Object.assign(VG, {
     FONTS,
     NEW_TEXT_FONT,
+    SAMPLE_CODE,
     fontStack,
     isFontName,
     PAPERS,
